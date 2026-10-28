@@ -9,7 +9,7 @@ import (
 func main() {
 	r := gin.Default()
 
-	r.StaticFile("/", "./folder/index.html")
+	r.StaticFile("/", "./public/index.html")
 	r.GET("/ping", ping)
 	r.GET("/gong", gong)
 
