@@ -9,11 +9,20 @@ import (
 func main() {
 	r := gin.Default()
 
-	r.GET("/ping", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"message": "pong",
-		})
-	})
+	r.StaticFile("/", "./folder/index.html")
+	r.GET("/ping", ping)
+	r.GET("/gong", gong)
 
 	r.Run()
+}
+
+func ping(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"message": "pong",
+	})
+}
+func gong(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"message": "gung",
+	})
 }
