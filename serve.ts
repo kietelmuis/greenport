@@ -1,4 +1,4 @@
-import index from "./folder/index.html";
+import index from "./public/index.html";
 
 Bun.serve({
   development: true,
