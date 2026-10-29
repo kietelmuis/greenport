@@ -1,4 +1,7 @@
-jQuery(function () {
+import "./navbar.css";
+import template from "./navbar.html" with { type: "text" };
+
+function init() {
 	var s = function () {
 			return jQuery;
 		},
@@ -29,4 +32,15 @@ jQuery(function () {
 		0 < i(window).scrollTop() ? i("body").addClass("scrolled") : i("body").removeClass("scrolled");
 	}),
 		0 < i(window).scrollTop() ? i("body").addClass("scrolled") : i("body").removeClass("scrolled");
-});
+}
+
+class GreenchainNavbar extends HTMLElement {
+	connectedCallback() {
+		const t = document.createElement("template");
+		t.innerHTML = template;
+		this.replaceWith(t.content);
+		init();
+	}
+}
+
+customElements.define("greenchain-navbar", GreenchainNavbar);
