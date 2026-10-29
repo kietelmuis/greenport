@@ -1,5 +1,9 @@
-import "./navbar.css";
-import template from "./navbar.html" with { type: "text" };
+const css = document.createElement("link");
+css.rel = "stylesheet";
+css.href = new URL("./navbar.css", import.meta.url);
+document.head.append(css);
+
+const template = await fetch(new URL("./navbar.html", import.meta.url)).then((r) => r.text());
 
 function init() {
 	var s = function () {

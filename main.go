@@ -10,6 +10,8 @@ func main() {
 	r := gin.Default()
 
 	r.StaticFile("/", "./public/index.html")
+	r.Static("/css", "./public/css")
+	r.Static("/components", "./public/components")
 	r.GET("/ping", ping)
 	r.GET("/gong", gong)
 
