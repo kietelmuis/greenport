@@ -36,7 +36,7 @@ INSERT INTO organizers (name) VALUES
   ('Fieldlab Bol')
 ON CONFLICT (name) DO NOTHING;
 
--- 2. First 5 activities (no unescaped single quotes)
+-- 2. Eerste 5 activiteiten in het Nederlands
 INSERT INTO activities (
   card_code,
   title,
@@ -56,8 +56,8 @@ INSERT INTO activities (
 (
   'workshop drones - MBO - tuinbouw - 20 - 30 min',
   'workshop drones',
-  'Hands-on drone workshop where students explore a green environment and identify beneficial versus harmful insects in horticulture.',
-  'Drones, controller, green plant area, insects, booklets, laptop/iPad screen, 5m2 space, experienced supervisor.',
+  'Tijdens deze workshop verken je een groene omgeving met een drone en leer je insecten herkennen in de land- en tuinbouw. Je lokaliseert met de drone insecten en bepaalt met een insectengids of het gaat om een ''vriend'' of een ''vijand'' van de plant. De workshop duurt circa 30 minuten en is geschikt voor beurzen, events en het onderwijs.',
+  'drones, controler, groene (planten) omgeving, insecten, boekjes, laptop/ipad(scherm), ruimte (5m2), ervaren begeleider.',
   NULL,
   'MBO - tuinbouw - 20 - 30 min',
   'Tim Snijders',
@@ -72,8 +72,8 @@ INSERT INTO activities (
 (
   'bodem battle - MBO - bodem - 1 - 2 uur',
   'bodem battle',
-  'Team-based board game testing youth knowledge on soil health, compaction, organic matter, pH values, and salinization.',
-  'Game board with activities, classroom space, supervisor. Owned by Vonk.',
+  'De BodemBattle is een spel waarin jongeren elkaar in teams uitdagen met hun kennis van de bodem via de categorieën Battle, Dilemma, Vragen, Tekenen en Pech of Kans. Zo krijgen zij inzicht in verdichting, organische stof, pH-waardes en verzilting. Het spel duurt 2 uur.',
+  'Spelbord met diverse activiteiten, ruimte (klaslokaal), begeleider. Spel is in eigendom van Vonk.',
   NULL,
   'MBO - bodem - 1 - 2 uur',
   NULL,
@@ -88,8 +88,8 @@ INSERT INTO activities (
 (
   'Lot van Laagland - MBO - voedselketen - > 2 uur',
   'Lot van Laagland',
-  'Collaborative role-playing food system game where 9 to 20 players represent roles across the supply chain to balance health, economy, and nature.',
-  'Game suitcase, multiple trained supervisors, 9 to 20 participants. Available via Vonk.',
+  'In ''Het lot van Laagland'' kies je een rol binnen het voedselsysteem: consument, boer, supermarkt, verwerker, haven of toeleverancier. Door onderhandelen, samenwerken en verduurzamen probeer je met 9 tot 20 spelers in drie uur te zorgen voor gezonde mensen, een sterke economie en mooie natuur.',
+  'Koffer met het spel, meerdere (getrainde) begeleiders. 9 tot 20 mensen. Spel is verkrijgbaar bij Vonk.',
   'https://hotspotduurzaamvoedselsysteem.nl/themas/het-lot-van-laagland',
   'MBO - voedselketen - > 2 uur',
   NULL,
@@ -104,8 +104,8 @@ INSERT INTO activities (
 (
   'Bloom en Trade spel - MBO - bollenteelt - 1 - 2 uur',
   'Bloom en Trade spel',
-  'Strategic business simulation in the tulip sector where players choose between scale and organic differentiation while reacting to market shocks.',
-  'Game set, game leader.',
+  'In Bloom en Trade run je een onderneming in de tulpensector en kies je tussen schaal en efficiëntie of waarde en biologische teelt. Elke ronde reageer je op invloeden van buitenaf en maak je strategische keuzes tussen direct verdienen, investeren en samenwerken in de keten.',
+  'Spel, spelleider.',
   NULL,
   'MBO - bollenteelt - 1 - 2 uur',
   'Sijbren Mulder',
@@ -120,8 +120,8 @@ INSERT INTO activities (
 (
   'Agrivoed - basisschool - voeding - 20 - 30 min',
   'Agrivoed',
-  'Interactive serious board game for ages 10-12 exploring crops grown in North Holland, their origins, and food production through team trivia.',
-  'Game board and materials, supervisor, manual. Contact via website.',
+  'Agrivoed is een interactieve serious game waarin jongeren van 10 tot 12 jaar in 3 teams ontdekken welke gewassen in Noord-Holland groeien en hoe voedselproductie werkt. Door verwonderingsvragen te beantwoorden bewegen ze richting de finish en leren ze samenwerken onder druk.',
+  'Spelbord + spelmaterialen, begeleider, handleiding. Contact via de website.',
   NULL,
   'basisschool - voeding - 20 - 30 min',
   NULL,
