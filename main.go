@@ -1,30 +1,34 @@
 package main
 
 import (
-	"net/http"
+	"greenport/activity"
+	"greenport/db"
+	"log"
 
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
+	database := db.Connect("file:greenport.db?cache=shared&_pragma=foreign_keys(1)")
+	defer database.Close()
+
+	repo := activity.NewRepository(database)
+	handler := activity.NewHandler(repo)
+
 	r := gin.Default()
+
+	api := r.Group("/api")
+	{
+		api.GET("/activities", handler.List)
+		api.GET("/activities/:id", handler.Get)
+	}
 
 	r.StaticFile("/", "./public/index.html")
 	r.Static("/css", "./public/css")
 	r.Static("/components", "./public/components")
-	r.GET("/ping", ping)
-	r.GET("/gong", gong)
 
-	r.Run()
-}
-
-func ping(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"message": "pong",
-	})
-}
-func gong(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"message": "gung",
-	})
+	log.Println("Server running on http://localhost:8080")
+	if err := r.Run(); err != nil {
+		log.Fatal(err)
+	}
 }
