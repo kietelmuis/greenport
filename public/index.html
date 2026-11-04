@@ -15,9 +15,33 @@
 	<body>
 		<div id="wrapper">
 			<greenchain-navbar></greenchain-navbar>
+			<main id="content" class="browser">
+				<div id="list-view">
+				<header class="browser__intro">
+					<h1>Ontdek <span>activiteiten</span></h1>
+					<p>Filter op doelgroep, thema en toepassing en open een activiteit voor de volledige beschrijving en contactpersoon.</p>
+				</header>
+				<div class="browser__layout">
+					<aside class="filters" aria-label="Filters">
+						<div class="filters__head">
+							<h2>Filters</h2>
+							<button id="reset" class="filters__reset" type="button">Wis alles</button>
+						</div>
+						<input id="search" class="search" type="search" placeholder="Zoeken…" aria-label="Zoeken">
+						<div id="filter-groups"></div>
+					</aside>
+					<section class="results" aria-live="polite">
+						<div class="results__bar"><strong>Resultaten</strong><span id="count"></span></div>
+						<div id="grid" class="grid"></div>
+					</section>
+				</div>
+				</div>
+				<article id="detail" class="detail" hidden></article>
+			</main>
 		</div>
 		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 		<script type="module" src="./components/navbar/navbar.js"></script>
+		<script type="module" src="./components/activities/activities.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 	</body>
 </html>
