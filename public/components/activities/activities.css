@@ -71,14 +71,21 @@ body {
 	.browser__layout { grid-template-columns: 1fr; }
 }
 
-/* ---------- filter panel ---------- */
+/* ---------- filter panel ----------
+   Huisstijl: dark-green (#002300) panel, white type, green (#3CCC2A) accent,
+   bold headings, and the circle motif from the handbook as a faint corner pattern. */
 
 .filters {
 	position: sticky;
 	top: 180px;
-	background: var(--color-light);
+	background-color: var(--gc-dark);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Ccircle cx='185' cy='70' r='39' fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9' transform='rotate(51.6 185 70)'/%3E%3Ccircle cx='70' cy='185' r='39' fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9' transform='rotate(51.6 70 185)'/%3E%3Ccircle cx='185' cy='300' r='39' fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9' transform='rotate(51.6 185 300)'/%3E%3Ccircle cx='300' cy='185' r='39' fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9' transform='rotate(51.6 300 185)'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right -4.5rem bottom -4.5rem;
+	background-size: 16rem;
+	color: var(--gc-white);
 	border-radius: var(--radius);
-	padding: var(--s) var(--m) var(--m);
+	padding: var(--m);
 	box-shadow: var(--shadow-card);
 }
 
@@ -88,14 +95,15 @@ body {
 .filters__head {
 	display: flex;
 	justify-content: space-between;
-	align-items: center;
-	margin-bottom: var(--xs);
+	align-items: baseline;
+	margin-bottom: var(--s);
 }
 
 .filters__head h2 {
 	margin: 0;
-	font-size: 1.1rem;
+	font-size: 1.5rem;
 	font-weight: 700;
+	line-height: 1.1;
 }
 
 .filters__reset {
@@ -105,49 +113,53 @@ body {
 	font: inherit;
 	font-size: .85rem;
 	font-weight: 600;
-	color: var(--gc-dark);
+	color: var(--gc-white);
 	text-decoration: underline;
+	text-decoration-color: var(--color-green);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
 	cursor: pointer;
+	transition: transform .4s var(--ease-spring);
 }
 
-.filters__reset:hover { color: var(--color-blue); }
+.filters__reset:hover { color: var(--color-green); }
 
 .search {
 	width: 100%;
 	box-sizing: border-box;
-	margin: var(--xs) 0 var(--s);
-	padding: .85em 1.2em;
+	margin: 0 0 var(--m);
+	padding: .85em 1.3em;
 	border: 2px solid transparent;
 	border-radius: var(--radius-pill);
-	background: var(--color-white);
+	background: var(--gc-white);
 	font: inherit;
 	color: var(--gc-dark);
 	transition: border-color .25s var(--ease-ios), box-shadow .25s var(--ease-ios);
 }
 
 .search::placeholder { color: var(--color-placeholder); }
-.search:focus { outline: none; border-color: var(--color-blue); box-shadow: 0 0 0 4px rgba(29, 188, 239, .18); }
+.search:focus { outline: none; border-color: var(--color-green); box-shadow: 0 0 0 4px rgba(60, 204, 42, .3); }
 
 .filter-group { border: 0; margin: 0 0 var(--s); padding: 0; }
 
 .filter-group legend {
 	padding: 0;
-	margin-bottom: var(--xxs);
+	margin-bottom: var(--xs);
 	font-size: .75rem;
 	font-weight: 700;
 	letter-spacing: .08em;
 	text-transform: uppercase;
-	color: var(--color-placeholder);
+	color: rgba(254, 255, 250, .65);
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 
 .chip {
-	border: 2px solid transparent;
-	background: var(--color-white);
-	color: var(--gc-dark);
+	border: 2px solid rgba(254, 255, 250, .28);
+	background: transparent;
+	color: var(--gc-white);
 	border-radius: var(--radius-pill);
-	padding: .4em .95em;
+	padding: .35em .9em;
 	font: inherit;
 	font-size: .85rem;
 	font-weight: 500;
@@ -160,8 +172,10 @@ body {
 .chip:active { transform: scale(.94); transition-duration: .12s; }
 
 .chip[aria-pressed="true"] {
-	background: var(--gc-dark);
-	color: var(--color-white);
+	background: var(--color-green);
+	border-color: var(--color-green);
+	color: var(--gc-dark);
+	font-weight: 600;
 }
 
 .chip small { opacity: .6; margin-left: .3em; }
