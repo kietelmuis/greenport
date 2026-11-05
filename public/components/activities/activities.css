@@ -17,7 +17,7 @@ body {
 	background: var(--gc-white);
 }
 
-/* same box as the navbar: .row width/breakpoints, 86.25rem cap, .625rem column padding */
+/* same box as the navbar: .row width/breakpoints, 86.25rem cap, .column padding */
 .browser {
 	box-sizing: border-box;
 	width: 95%;
@@ -25,6 +25,11 @@ body {
 	margin: 0 auto;
 	/* clear the fixed navbar */
 	padding: 200px .625rem var(--xl);
+}
+
+/* navbar .column padding grows from 40em */
+@media (min-width: 40em) {
+	.browser { padding-left: 1.09375rem; padding-right: 1.09375rem; }
 }
 
 @media (max-width: 106.24875em) {
@@ -403,7 +408,7 @@ body {
 	width: 100%;
 	height: 16rem;
 	border: 0;
-	border-radius: calc(var(--radius) - 8px);
+	border-radius: var(--radius);
 	background: var(--color-white);
 }
 
@@ -456,3 +461,47 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+.results { scroll-margin-top: 190px; }
+@media (max-width: 87.49875em) { .results { scroll-margin-top: 120px; } }
+
+/* ---------- pagination ---------- */
+
+.pager {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: .4rem;
+	margin-top: var(--m);
+}
+
+.pager[hidden] { display: none; }
+
+.pager__btn {
+	display: grid;
+	place-items: center;
+	min-width: 2.5rem;
+	height: 2.5rem;
+	padding: 0 .5rem;
+	border: 2px solid transparent;
+	border-radius: var(--radius-pill);
+	background: var(--color-light);
+	color: var(--gc-dark);
+	font: inherit;
+	font-size: .9rem;
+	font-weight: 600;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: background-color .3s var(--ease-ios), color .3s var(--ease-ios), border-color .3s var(--ease-ios), transform .4s var(--ease-spring);
+}
+
+.pager__btn:hover:not(:disabled):not([aria-current]) { border-color: var(--color-green); }
+.pager__btn:active:not(:disabled) { transform: scale(.94); transition-duration: .12s; }
+.pager__btn[aria-current="page"] { background: var(--gc-dark); color: var(--gc-white); cursor: default; }
+.pager__btn:disabled { opacity: .4; cursor: default; }
+
+.pager__icon { display: grid; place-items: center; }
+.pager__icon svg { width: 1rem; height: 1rem; }
+
+.pager__gap { min-width: 1.5rem; text-align: center; color: var(--color-placeholder); }

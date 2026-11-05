@@ -4,7 +4,6 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-		<meta name="htmx-config" content='{"selfRequestsOnly": false}'>
 		<title>Document</title>
 
 		<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,6 +32,7 @@
 					<section class="results" aria-live="polite">
 						<div class="results__bar"><strong>Resultaten</strong><span id="count"></span></div>
 						<div id="grid" class="grid"></div>
+						<nav id="pager" class="pager" aria-label="Paginering" hidden></nav>
 					</section>
 				</div>
 				</div>
@@ -42,6 +42,5 @@
 		<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 		<script type="module" src="./components/navbar/navbar.js"></script>
 		<script type="module" src="./components/activities/activities.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 	</body>
 </html>
