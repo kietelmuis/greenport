@@ -20,6 +20,7 @@ func main() {
 	api := r.Group("/api")
 	{
 		api.GET("/activities", handler.List)
+		api.GET("/activities/facets", handler.Facets)
 		api.GET("/activities/:id", handler.Get)
 	}
 
