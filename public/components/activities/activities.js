@@ -3,17 +3,24 @@ css.rel = "stylesheet";
 css.href = new URL("./activities.css", import.meta.url);
 document.head.append(css);
 
-// Filter definitions: key in the filter state -> how to read the value off an activity.
+const PAGE = 10;
+
+// Filter definitions: query param (= state key) and the matching list in /api/activities/facets.
 const FILTERS = [
-	{ key: "target", label: "Doelgroep", get: (a) => a.target_group?.name },
-	{ key: "theme", label: "Thema", get: (a) => a.theme?.name },
-	{ key: "format", label: "Toepassing", get: (a) => a.format_type?.name },
-	{ key: "duration", label: "Duur", get: (a) => a.duration_bucket?.label },
-	{ key: "organizer", label: "Organisator", get: (a) => a.organizer?.name },
+	{ key: "target_group_id", facet: "target_groups", label: "Doelgroep" },
+	{ key: "theme_id", facet: "themes", label: "Thema" },
+	{ key: "format_type_id", facet: "format_types", label: "Toepassing" },
+	{ key: "duration_bucket_id", facet: "duration_buckets", label: "Duur" },
+	{ key: "organizer_id", facet: "organizers", label: "Organisator" },
 ];
 
 const state = { search: "", ...Object.fromEntries(FILTERS.map((f) => [f.key, null])) };
-let all = [];
+let items = []; // activities loaded so far for the current filters
+let total = 0; // total matching on the server
+let page = 1; // current 1-based page
+let ctrl; // aborts in-flight requests when filters change
+let pageCtrl; // aborts an in-flight page change
+const byId = new Map(); // everything we've seen, for the detail page
 
 // Tiny DOM helper. Text is always set via textContent, so API data can't inject HTML.
 function h(tag, props = {}, ...children) {
@@ -28,29 +35,19 @@ function h(tag, props = {}, ...children) {
 	return el;
 }
 
-const matches = (a, skip) =>
-	FILTERS.every((f) => f.key === skip || !state[f.key] || f.get(a) === state[f.key]) &&
-	(!state.search ||
-		[a.title, a.description, a.organizer?.name, a.theme?.name]
-			.filter(Boolean)
-			.join(" ")
-			.toLowerCase()
-			.includes(state.search.toLowerCase()));
+const chipRefs = []; // { f, id, btn, count }
 
-const chipRefs = []; // { f, v, btn, count }
-
-function buildFilters() {
+function buildFilters(facets) {
 	document.querySelector("#filter-groups").replaceChildren(
-		...FILTERS.map((f) => {
-			const values = [...new Set(all.map(f.get).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
-			return h(
+		...FILTERS.map((f) =>
+			h(
 				"fieldset",
 				{ class: "filter-group" },
 				h("legend", {}, f.label),
 				h(
 					"div",
 					{ class: "chips" },
-					values.map((v) => {
+					facets[f.facet].map((v) => {
 						const count = h("small", {});
 						const btn = h(
 							"button",
@@ -58,28 +55,28 @@ function buildFilters() {
 								class: "chip",
 								type: "button",
 								onclick: () => {
-									state[f.key] = state[f.key] === v ? null : v;
-									render();
+									state[f.key] = state[f.key] === v.id ? null : v.id;
+									refresh();
 								},
 							},
-							v,
+							v.name,
 							count,
 						);
-						chipRefs.push({ f, v, btn, count });
+						chipRefs.push({ f, id: v.id, btn, count });
 						return btn;
 					}),
 				),
-			);
-		}),
+			),
+		),
 	);
 }
 
-// counts reflect all *other* active filters, so you can see what a click would give
-function updateFilters() {
-	const pools = new Map(FILTERS.map((f) => [f.key, all.filter((a) => matches(a, f.key))]));
-	for (const { f, v, btn, count } of chipRefs) {
-		count.textContent = String(pools.get(f.key).filter((a) => f.get(a) === v).length);
-		btn.setAttribute("aria-pressed", String(state[f.key] === v));
+// counts come from the server: matches per value given the *other* active filters
+function updateFilters(facets) {
+	const counts = new Map(FILTERS.flatMap((f) => facets[f.facet].map((v) => [`${f.key}:${v.id}`, v.count])));
+	for (const { f, id, btn, count } of chipRefs) {
+		count.textContent = String(counts.get(`${f.key}:${id}`) ?? 0);
+		btn.setAttribute("aria-pressed", String(state[f.key] === id));
 	}
 }
 
@@ -105,13 +102,14 @@ function tags(a, accent) {
 let shown = new Set();
 
 function renderResults() {
-	const list = all.filter((a) => matches(a));
-	const fresh = list.filter((a) => !shown.has(a.id));
-	shown = new Set(list.map((a) => a.id));
-	document.querySelector("#count").textContent = `${list.length} van ${all.length} activiteiten`;
+	const fresh = items.filter((a) => !shown.has(a.id));
+	shown = new Set(items.map((a) => a.id));
+	const from = total ? (page - 1) * PAGE + 1 : 0;
+	document.querySelector("#count").textContent = `${from}–${from + items.length - (total ? 1 : 0)} van ${total} activiteiten`;
+	renderPager();
 	document.querySelector("#grid").replaceChildren(
-		...(list.length
-			? list.map((a) =>
+		...(items.length
+			? items.map((a) =>
 					h(
 						"a",
 						{
@@ -130,16 +128,101 @@ function renderResults() {
 	);
 }
 
-function render() {
-	updateFilters();
-	renderResults();
+function showError(err) {
+	document.querySelector("#grid").replaceChildren(h("div", { class: "empty" }, `Kon activiteiten niet laden (${err.message}).`));
+}
+
+function params(offset) {
+	const p = new URLSearchParams();
+	for (const f of FILTERS) if (state[f.key] != null) p.set(f.key, state[f.key]);
+	if (state.search) p.set("search", state.search);
+	if (offset != null) p.set("limit", PAGE), p.set("offset", offset);
+	return p;
+}
+
+async function api(path, p, signal) {
+	const r = await fetch(`/api/${path}?${p}`, { signal });
+	if (!r.ok) throw new Error(r.statusText);
+	return r.json();
+}
+
+function remember(list) {
+	for (const a of list) byId.set(a.id, a);
+}
+
+// filters changed: first page + facet counts, cancelling anything still in flight
+async function refresh() {
+	ctrl?.abort();
+	pageCtrl?.abort();
+	ctrl = new AbortController();
+	page = 1;
+	try {
+		const [list, facets] = await Promise.all([api("activities", params(0), ctrl.signal), api("activities/facets", params(), ctrl.signal)]);
+		items = list.items;
+		total = list.total;
+		remember(items);
+		if (!chipRefs.length) buildFilters(facets);
+		updateFilters(facets);
+		renderResults();
+	} catch (err) {
+		if (err.name !== "AbortError") showError(err);
+	}
+}
+
+// Up to MAX numbered slots: first, last, a window around the current page, and "…" gaps.
+const MAX_SLOTS = 10;
+
+function pageSlots(current, pages) {
+	if (pages <= MAX_SLOTS) return Array.from({ length: pages }, (_, i) => i + 1);
+	const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+	if (current <= MAX_SLOTS - 4) return [...range(1, MAX_SLOTS - 2), "…", pages]; // 1..8 … N
+	if (current > pages - (MAX_SLOTS - 4)) return [1, "…", ...range(pages - (MAX_SLOTS - 3), pages)]; // 1 … N-7..N
+	return [1, "…", ...range(current - 2, current + 2), "…", pages]; // 1 … c-2..c+2 … N
+}
+
+function renderPager() {
+	const pager = document.querySelector("#pager");
+	const pages = Math.ceil(total / PAGE);
+	pager.hidden = pages <= 1;
+	if (pages <= 1) return;
+
+	const go = (n) => h("button", { class: "pager__btn", type: "button", "aria-label": `Pagina ${n}`, "aria-current": n === page ? "page" : null, onclick: () => goToPage(n) }, String(n));
+	const step = (label, n, ic) => {
+		const b = h("button", { class: "pager__btn pager__step", type: "button", "aria-label": label, disabled: n < 1 || n > pages, onclick: () => goToPage(n) });
+		b.append(ic);
+		return b;
+	};
+	pager.replaceChildren(
+		step("Vorige pagina", page - 1, icon("pager__icon", "M15.5 5l-7 7 7 7")),
+		...pageSlots(page, pages).map((s) => (s === "…" ? h("span", { class: "pager__gap", "aria-hidden": "true" }, "…") : go(s))),
+		step("Volgende pagina", page + 1, icon("pager__icon", "M8.5 5l7 7-7 7")),
+	);
+}
+
+// change page only: facets stay as they are
+async function goToPage(n) {
+	if (n === page) return;
+	pageCtrl?.abort();
+	pageCtrl = new AbortController();
+	try {
+		const list = await api("activities", params((n - 1) * PAGE), pageCtrl.signal);
+		page = n;
+		items = list.items;
+		total = list.total;
+		remember(items);
+		renderResults();
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		document.querySelector(".results").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+	} catch (err) {
+		if (err.name !== "AbortError") showError(err);
+	}
 }
 
 function detailSection(title, text) {
 	return text ? h("section", {}, h("h3", {}, title), h("p", {}, text)) : null;
 }
 
-// Location card. The data has no address field yet, so the map searches by organizer name.
+// Location card. The data has no address field yet, so Google searches by organizer name.
 function locationCard(name) {
 	const q = encodeURIComponent(name);
 	return h(
@@ -150,7 +233,7 @@ function locationCard(name) {
 		h("iframe", {
 			class: "location__map",
 			title: `Kaart van ${name}`,
-			src: `https://www.google.com/maps?q=${q}&output=embed`,
+			src: `https://www.google.com/maps?q=${q}&hl=nl&output=embed`,
 			loading: "lazy",
 			referrerpolicy: "no-referrer",
 		}),
@@ -201,15 +284,30 @@ function renderDetail(a) {
 }
 
 // hash router: "#/activiteit/<id>" shows the full-page detail, anything else the list
+async function getActivity(id) {
+	if (byId.has(id)) return byId.get(id);
+	try {
+		const r = await fetch(`/api/activities/${id}`);
+		if (!r.ok) return null;
+		const a = await r.json();
+		byId.set(id, a);
+		return a;
+	} catch {
+		return null;
+	}
+}
+
 let firstRoute = true;
 
-function route() {
+async function route() {
 	const animate = !firstRoute;
 	firstRoute = false;
-	const m = location.hash.match(/^#\/activiteit\/(\d+)$/);
+	const hash = location.hash;
+	const m = hash.match(/^#\/activiteit\/(\d+)$/);
 	const list = document.querySelector("#list-view");
 	const detail = document.querySelector("#detail");
-	const act = m && all.find((a) => a.id === Number(m[1]));
+	const act = m && (await getActivity(Number(m[1])));
+	if (hash !== location.hash) return; // navigated again while loading
 
 	const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const useVT = animate && !!document.startViewTransition && !reduce && !list.hidden !== !m;
@@ -242,29 +340,21 @@ function safeUrl(u) {
 }
 
 function init() {
+	let timer;
 	document.querySelector("#search").addEventListener("input", (e) => {
 		state.search = e.target.value.trim();
-		render();
+		clearTimeout(timer);
+		timer = setTimeout(refresh, 250); // debounce: one request per pause in typing
 	});
 	document.querySelector("#reset").addEventListener("click", () => {
 		for (const k of Object.keys(state)) state[k] = k === "search" ? "" : null;
 		document.querySelector("#search").value = "";
-		render();
+		refresh();
 	});
 
 	window.addEventListener("hashchange", route);
-
-	fetch("/api/activities")
-		.then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.statusText))))
-		.then((data) => {
-			all = data;
-			buildFilters();
-			render();
-			route();
-		})
-		.catch((err) => {
-			document.querySelector("#grid").replaceChildren(h("div", { class: "empty" }, `Kon activiteiten niet laden (${err.message}).`));
-		});
+	route();
+	refresh();
 }
 
 init();
