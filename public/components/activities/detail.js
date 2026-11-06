@@ -1,0 +1,66 @@
+import { chevronBack, h, safeUrl, tags } from "./dom.js";
+
+function detailSection(title, text) {
+	return text ? h("section", {}, h("h3", {}, title), h("p", {}, text)) : null;
+}
+
+// The data has no address field yet, so Google searches by organizer name.
+function locationCard(name) {
+	const q = encodeURIComponent(name);
+	return h(
+		"section",
+		{ class: "location" },
+		h("h3", {}, "Locatie"),
+		h("p", { class: "location__name" }, name),
+		h("iframe", {
+			class: "location__map",
+			title: `Kaart van ${name}`,
+			src: `https://www.google.com/maps?q=${q}&hl=nl&output=embed`,
+			loading: "lazy",
+			referrerpolicy: "no-referrer",
+		}),
+		h("a", { class: "btn btn--ghost", href: `https://www.google.com/maps/search/?api=1&query=${q}`, target: "_blank", rel: "noopener" }, "Open in Google Maps"),
+	);
+}
+
+export function renderDetail(a) {
+	const facts = [a.duration_bucket?.label, a.language_code && a.language_code.toUpperCase()].filter(Boolean);
+	const url = safeUrl(a.url);
+
+	document.querySelector("#detail").replaceChildren(
+		h(
+			"header",
+			{ class: "detail__hero" },
+			h("a", { class: "detail__back", href: "#/" }, chevronBack(), "Alle activiteiten"),
+			h("h1", {}, a.title),
+			a.organizer && h("p", { class: "detail__org" }, a.organizer.name),
+			h("div", { class: "tags" }, [...tags(a, true).children, ...facts.map((f) => h("span", { class: "tag" }, f))]),
+		),
+		h(
+			"div",
+			{ class: "detail__layout" },
+			h(
+				"div",
+				{ class: "detail__main" },
+				detailSection("Beschrijving", a.description),
+				detailSection("Benodigdheden", a.requirements),
+				detailSection("Voorkennis", a.prerequisites),
+			),
+			h(
+				"div",
+				{ class: "detail__side" },
+				h(
+					"aside",
+					{ class: "contact" },
+					h("h3", {}, "Contactpersoon"),
+					a.contact_person || a.contact_email
+						? h("p", { class: "contact__name" }, a.contact_person ?? a.organizer?.name ?? "Contact")
+						: h("p", { class: "contact__none" }, "Geen contactpersoon bekend voor deze activiteit."),
+					a.contact_email && h("a", { class: "btn", href: `mailto:${a.contact_email}` }, a.contact_email),
+					url && h("a", { class: "btn btn--ghost", href: url, target: "_blank", rel: "noopener" }, "Website"),
+				),
+				a.organizer && locationCard(a.organizer.name),
+			),
+		),
+	);
+}

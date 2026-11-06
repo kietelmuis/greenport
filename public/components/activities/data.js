@@ -1,0 +1,54 @@
+export const PAGE = 10;
+
+// key is the API query param and the key in state, facet is the matching list in /api/activities/facets
+export const FILTERS = [
+	{ key: "target_group_id", facet: "target_groups", label: "Doelgroep" },
+	{ key: "theme_id", facet: "themes", label: "Thema" },
+	{ key: "format_type_id", facet: "format_types", label: "Toepassing" },
+	{ key: "duration_bucket_id", facet: "duration_buckets", label: "Duur" },
+	{ key: "organizer_id", facet: "organizers", label: "Organisator" },
+];
+
+// what the user picked
+export const state = { search: "", ...Object.fromEntries(FILTERS.map((f) => [f.key, null])) };
+
+// what the server returned for it
+export const results = { items: [], total: 0, page: 1 };
+
+export function resetState() {
+	state.search = "";
+	for (const f of FILTERS) state[f.key] = null;
+}
+
+export function params(offset) {
+	const p = new URLSearchParams();
+	for (const f of FILTERS) if (state[f.key] != null) p.set(f.key, state[f.key]);
+	if (state.search) p.set("search", state.search);
+	if (offset != null) p.set("limit", PAGE), p.set("offset", offset);
+	return p;
+}
+
+export async function api(path, p, signal) {
+	const r = await fetch(`/api/${path}?${p}`, { signal });
+	if (!r.ok) throw new Error(r.statusText);
+	return r.json();
+}
+
+const byId = new Map();
+
+export function remember(list) {
+	for (const a of list) byId.set(a.id, a);
+}
+
+export async function getActivity(id) {
+	if (byId.has(id)) return byId.get(id);
+	try {
+		const r = await fetch(`/api/activities/${id}`);
+		if (!r.ok) return null;
+		const a = await r.json();
+		byId.set(id, a);
+		return a;
+	} catch {
+		return null;
+	}
+}
