@@ -1,0 +1,11 @@
+services:
+  greenport:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - greenport-data:/data
+    restart: unless-stopped
+
+volumes:
+  greenport-data:
