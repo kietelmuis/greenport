@@ -4,12 +4,18 @@ import (
 	"greenport/activity"
 	"greenport/db"
 	"log"
+	"os"
 
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
-	database := db.Connect("file:greenport.db?cache=shared&_pragma=foreign_keys(1)")
+	dbPath := os.Getenv("GREENPORT_DB")
+	if dbPath == "" {
+		dbPath = "greenport.db"
+	}
+
+	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)")
 	defer database.Close()
 
 	repo := activity.NewRepository(database)
