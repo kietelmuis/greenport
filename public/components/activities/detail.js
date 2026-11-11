@@ -49,6 +49,7 @@ export function renderDetail(a) {
 			h(
 				"div",
 				{ class: "detail__side" },
+				a.organizer && locationCard(a.organizer.name),
 				h(
 					"aside",
 					{ class: "contact" },
@@ -59,7 +60,6 @@ export function renderDetail(a) {
 					a.contact_email && h("a", { class: "btn", href: `mailto:${a.contact_email}` }, a.contact_email),
 					url && h("a", { class: "btn btn--ghost", href: url, target: "_blank", rel: "noopener" }, "Website"),
 				),
-				a.organizer && locationCard(a.organizer.name),
 			),
 		),
 	);

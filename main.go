@@ -22,6 +22,7 @@ func main() {
 	handler := activity.NewHandler(repo)
 
 	r := gin.Default()
+	_ = r.SetTrustedProxies(nil)
 
 	api := r.Group("/api")
 	{
