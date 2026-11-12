@@ -1,11 +1,14 @@
 services:
-  greenport:
-    build: .
-    ports:
-      - "8080:8080"
-    volumes:
-      - greenport-data:/data
-    restart: unless-stopped
+    greenport:
+        build: .
+        ports:
+            - "8080:8080"
+        environment:
+            # CHANGE THIS before deploying.
+            GREENPORT_ADMIN_TOKEN: secret-token
+        volumes:
+            - greenport-data:/data
+        restart: unless-stopped
 
 volumes:
-  greenport-data:
+    greenport-data:

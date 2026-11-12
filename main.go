@@ -31,6 +31,14 @@ func main() {
 		api.GET("/activities/:id", handler.Get)
 	}
 
+	// Writes are only registered when an admin token is configured, so they stay off by default.
+	if token := os.Getenv("GREENPORT_ADMIN_TOKEN"); token != "" {
+		admin := api.Group("", requireAdmin(token))
+		admin.PUT("/activities/:id", handler.Update)
+	} else {
+		log.Println("GREENPORT_ADMIN_TOKEN not set: activity editing is disabled")
+	}
+
 	r.StaticFile("/", "./public/index.html")
 	r.Static("/css", "./public/css")
 	r.Static("/components", "./public/components")

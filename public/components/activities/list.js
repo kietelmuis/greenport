@@ -104,19 +104,32 @@ export async function refresh() {
 	}
 }
 
+async function fetchPage(n) {
+	pageCtrl?.abort();
+	pageCtrl = new AbortController();
+	const list = await api("activities", params((n - 1) * PAGE), pageCtrl.signal);
+	results.page = n;
+	results.items = list.items;
+	results.total = list.total;
+	remember(results.items);
+	renderResults();
+}
+
 // change page only: facets stay as they are
 async function goToPage(n) {
 	if (n === results.page) return;
-	pageCtrl?.abort();
-	pageCtrl = new AbortController();
 	try {
-		const list = await api("activities", params((n - 1) * PAGE), pageCtrl.signal);
-		results.page = n;
-		results.items = list.items;
-		results.total = list.total;
-		remember(results.items);
-		renderResults();
+		await fetchPage(n);
 		document.querySelector(".results").scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+	} catch (err) {
+		if (err.name !== "AbortError") showError(err);
+	}
+}
+
+// re-fetch the page on screen, e.g. after an activity was edited
+export async function reloadPage() {
+	try {
+		await fetchPage(results.page);
 	} catch (err) {
 		if (err.name !== "AbortError") showError(err);
 	}

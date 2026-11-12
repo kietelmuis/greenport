@@ -80,7 +80,8 @@ body {
    Huisstijl: dark-green (#002300) panel, white type, green (#3CCC2A) accent,
    bold headings, and the circle motif from the handbook as a faint corner pattern. */
 
-.filters {
+.filters,
+.edit__save {
 	position: sticky;
 	top: 180px;
 	background-color: var(--gc-dark);
@@ -301,12 +302,33 @@ body {
 .card { text-decoration: none; }
 
 .detail__hero {
+	position: relative;
 	background: var(--gc-dark);
 	color: var(--gc-white);
 	border-radius: var(--radius);
 	padding: var(--m);
 	margin-bottom: var(--m);
 }
+
+.detail__edit {
+	position: absolute;
+	top: var(--m);
+	right: var(--m);
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	background: rgba(254, 255, 250, .14);
+	color: var(--gc-white);
+	transition: background-color .3s var(--ease-ios), color .3s var(--ease-ios), transform .4s var(--ease-spring);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.detail__edit:hover, .detail__edit:focus-visible { background: var(--gc-white); color: var(--gc-dark); }
+.detail__edit:active { transform: scale(.94); transition-duration: .12s; }
+
+.detail__edit-icon svg { display: block; width: 1rem; height: 1rem; }
 
 .detail__back {
 	display: inline-flex;
@@ -443,6 +465,8 @@ body {
 .detail.animate .detail__hero { animation: rise .6s var(--ease-ios) both; }
 .detail.animate .detail__main { animation: rise .6s var(--ease-ios) .06s both; }
 .detail.animate .detail__side { animation: rise .6s var(--ease-ios) .12s both; }
+.detail.animate .edit__main { animation: rise .6s var(--ease-ios) .06s both; }
+.detail.animate .edit__side { animation: rise .6s var(--ease-ios) .12s both; }
 
 /* list <-> detail: iOS push / pop. Navbar keeps its own layer so it doesn't fade. */
 .nav { view-transition-name: site-nav; }
@@ -503,3 +527,270 @@ body {
 .pager__icon svg { width: 1rem; height: 1rem; }
 
 .pager__gap { min-width: 1.5rem; text-align: center; color: var(--color-placeholder); }
+
+/* ---------- edit form ---------- */
+
+.edit__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 24rem;
+	gap: var(--m);
+	align-items: start;
+}
+
+@media (max-width: 63.99875em) {
+	.edit__layout { grid-template-columns: 1fr; }
+}
+
+.edit__main,
+.edit__card {
+	display: grid;
+	gap: var(--m);
+	background: var(--color-white);
+	border-radius: var(--radius);
+	padding: var(--m);
+}
+
+.edit__side {
+	display: grid;
+	gap: var(--s);
+	align-content: start;
+}
+
+.edit__save {
+	order: -1;
+	position: sticky;
+	top: 180px;
+	z-index: 2;
+	display: grid;
+	gap: var(--s);
+	padding: var(--m);
+	color: var(--gc-white);
+	border-radius: var(--radius);
+}
+
+@media (max-width: 87.49875em) { .edit__save { top: 120px; } }
+@media (max-width: 63.99875em) { .edit__save { top: auto; bottom: var(--s); } }
+
+.edit__save h3 { color: rgba(254, 255, 250, .65); }
+.edit__save .form__field { color: var(--gc-white); }
+.edit__save .edit__cancel { color: var(--gc-white); }
+.edit__save .edit__error { color: #ffb4a8; }
+.edit__save .btn { background: var(--color-green); color: var(--gc-dark); }
+.edit__save .btn:hover { background: var(--gc-white); color: var(--gc-dark); }
+
+.edit__section { display: grid; gap: var(--s); align-content: start; }
+
+.edit__sechead {
+	height: 1.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s);
+}
+
+.edit h3 {
+	margin: 0;
+	line-height: 1.5rem;
+	font-size: .75rem;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--color-placeholder);
+}
+
+.edit__row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s);
+}
+
+@media (max-width: 47.99875em) {
+	.edit__row { grid-template-columns: 1fr; }
+}
+
+.form__field {
+	display: grid;
+	gap: .35em;
+	font-size: .9rem;
+	font-weight: 600;
+	color: var(--gc-dark);
+}
+
+.form__field input,
+.form__field textarea {
+	width: 100%;
+	box-sizing: border-box;
+	font: inherit;
+	font-weight: 400;
+	padding: .7em 1em;
+	border: 1.5px solid #c9d6c6;
+	border-radius: 12px;
+	background: var(--color-white);
+	color: var(--gc-dark);
+	color-scheme: light;
+	transition: border-color .25s var(--ease-ios);
+}
+
+.dd { position: relative; }
+
+.form__field .dd__native {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.dd__button {
+	box-sizing: border-box;
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5em;
+	padding: .7em 1em;
+	border: 1.5px solid #c9d6c6;
+	border-radius: 12px;
+	background: var(--color-white);
+	color: var(--gc-dark);
+	font: inherit;
+	font-weight: 400;
+	text-align: left;
+	cursor: pointer;
+	transition: border-color .25s var(--ease-ios);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.dd__button:hover { border-color: var(--gc-dark); }
+.dd__button:focus-visible, .dd__button[aria-expanded="true"] { outline: none; border-color: var(--gc-dark); }
+
+.dd__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dd__chevron { display: grid; flex-shrink: 0; }
+.dd__chevron svg { width: 1rem; height: 1rem; display: block; transition: transform .35s var(--ease-ios); }
+.dd__button[aria-expanded="true"] .dd__chevron svg { transform: rotate(180deg); }
+
+.dd__list {
+	position: absolute;
+	z-index: 10;
+	top: calc(100% + 6px);
+	left: 0;
+	right: 0;
+	box-sizing: border-box;
+	margin: 0;
+	padding: .35rem;
+	list-style: none;
+	max-height: 18rem;
+	overflow-y: auto;
+	background: var(--color-white);
+	border: 1.5px solid #c9d6c6;
+	border-radius: 16px;
+	box-shadow: 0 16px 36px rgba(0, 0, 0, .12);
+	transform-origin: top;
+	animation: dd-in .3s var(--ease-ios) both;
+}
+
+@keyframes dd-in {
+	from { opacity: 0; transform: translateY(-6px) scale(.98); }
+}
+
+.dd__option {
+	padding: .6em .8em;
+	border-radius: 10px;
+	color: var(--gc-dark);
+	font-size: .95rem;
+	cursor: pointer;
+	transition: background-color .2s var(--ease-ios);
+}
+
+.dd__option:hover, .dd__option:focus-visible { background: var(--color-light); outline: none; }
+.dd__option[aria-selected="true"] { background: var(--gc-dark); color: var(--gc-white); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+	.dd__list { animation: none; }
+}
+
+.form__field textarea { min-height: 7rem; resize: vertical; line-height: 1.5; }
+
+.form__field input:hover,
+.form__field textarea:hover { border-color: var(--gc-dark); }
+
+.form__field input:focus,
+.form__field textarea:focus {
+	outline: none;
+	border-color: var(--gc-dark);
+}
+
+.edit__actions { gap: var(--s); }
+
+.form__field input:disabled,
+.form__field input:disabled:hover { opacity: .5; cursor: not-allowed; border-color: #dfe6dc; }
+
+.switch {
+	position: relative;
+	display: flex;
+	align-items: center;
+	height: 1.5rem;
+	margin: 0;
+	padding: 0;
+	gap: .7em;
+	font-size: .9rem;
+	font-weight: 600;
+	color: var(--gc-dark);
+	cursor: pointer;
+}
+
+.switch__input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+
+.switch__track {
+	position: relative;
+	flex-shrink: 0;
+	margin: 0;
+	width: 44px;
+	height: 24px;
+	border-radius: 999px;
+	background: #c9d6c6;
+	transition: background-color .3s var(--ease-ios);
+}
+
+.switch__knob {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--color-white);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+	transition: transform .35s var(--ease-spring);
+}
+
+.switch__input:checked + .switch__track { background: var(--gc-dark); }
+.switch__input:checked + .switch__track .switch__knob { transform: translateX(20px); }
+.switch__input:focus-visible + .switch__track { outline: 2px solid var(--gc-dark); outline-offset: 3px; }
+
+.edit__actions .btn {
+	width: 100%;
+	box-sizing: border-box;
+	text-align: center;
+	border: 0;
+	font: inherit;
+	cursor: pointer;
+}
+
+.edit__actions .btn:disabled { opacity: .5; cursor: default; }
+
+.edit__cancel { text-align: center; font-weight: 600; color: var(--gc-dark); }
+
+.edit__error { margin: 0; color: #b00020; font-weight: 600; font-size: .9rem; }
+
+.edit__pair {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--m);
+}
+
+@media (max-width: 47.99875em) {
+	.edit__pair { grid-template-columns: 1fr; }
+}
