@@ -1,5 +1,8 @@
 export const PAGE = 10;
 
+// admin token, kept per tab; its presence shows the edit button
+export const TOKEN_KEY = "greenport-admin-token";
+
 // key is the API query param and the key in state, facet is the matching list in /api/activities/facets
 export const FILTERS = [
 	{ key: "target_group_id", facet: "target_groups", label: "Doelgroep" },

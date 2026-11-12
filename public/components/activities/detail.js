@@ -1,4 +1,5 @@
-import { chevronBack, h, safeUrl, tags } from "./dom.js";
+import { TOKEN_KEY } from "./data.js";
+import { chevronBack, h, pencil, safeUrl, tags } from "./dom.js";
 
 function detailSection(title, text) {
 	return text ? h("section", {}, h("h3", {}, title), h("p", {}, text)) : null;
@@ -35,6 +36,7 @@ export function renderDetail(a) {
 			h("h1", {}, a.title),
 			a.organizer && h("p", { class: "detail__org" }, a.organizer.name),
 			h("div", { class: "tags" }, [...tags(a, true).children, ...facts.map((f) => h("span", { class: "tag" }, f))]),
+			sessionStorage.getItem(TOKEN_KEY) ? h("a", { class: "detail__edit", href: `#/activiteit/${a.id}/bewerken`, title: "Bewerken", "aria-label": "Activiteit bewerken" }, pencil()) : null,
 		),
 		h(
 			"div",

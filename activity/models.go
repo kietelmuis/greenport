@@ -1,6 +1,7 @@
 package activity
 
 import (
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -62,6 +63,21 @@ type DurationBucket struct {
 	MaxMinutes *int   `bun:"max_minutes" json:"max_minutes,omitempty"`
 }
 
+// fillSummary sets Summary to "target group - theme - duration" from the loaded relations.
+func (a *Activity) fillSummary() {
+	var parts []string
+	if a.TargetGroup != nil {
+		parts = append(parts, a.TargetGroup.Name)
+	}
+	if a.Theme != nil {
+		parts = append(parts, a.Theme.Name)
+	}
+	if a.DurationBucket != nil {
+		parts = append(parts, a.DurationBucket.Label)
+	}
+	a.Summary = strings.Join(parts, " - ")
+}
+
 // Activity represents a normalized menu card entry from the inventory.
 type Activity struct {
 	bun.BaseModel `bun:"table:activities,alias:act"`
@@ -74,7 +90,6 @@ type Activity struct {
 	Prerequisites *string `bun:"prerequisites,type:text" json:"prerequisites,omitempty"`
 	LanguageCode  string  `bun:"language_code,notnull,default:'nl'" json:"language_code"`
 	URL           *string `bun:"url" json:"url,omitempty"`
-	SummaryInfo   *string `bun:"summary_info" json:"summary_info,omitempty"`
 
 	// Optional public contact person at the organization (nil when private)
 	ContactPerson *string `bun:"contact_person" json:"contact_person,omitempty"`
@@ -98,6 +113,9 @@ type Activity struct {
 
 	DurationBucketID *int64          `bun:"duration_bucket_id" json:"duration_bucket_id,omitempty"`
 	DurationBucket   *DurationBucket `bun:"rel:belongs-to,join:duration_bucket_id=id" json:"duration_bucket,omitempty"`
+
+	// Summary is derived from the related rows by fillSummary, never stored.
+	Summary string `bun:"-" json:"summary"`
 
 	CreatedAt time.Time  `bun:"created_at,nullzero,notnull,default:current_timestamp" json:"created_at"`
 	UpdatedAt time.Time  `bun:"updated_at,nullzero,notnull,default:current_timestamp" json:"updated_at"`

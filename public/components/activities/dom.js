@@ -18,6 +18,7 @@ export const icon = (cls, path) => {
 };
 export const chevron = () => icon("card__more", "M8.5 5l7 7-7 7");
 export const chevronBack = () => icon("detail__back-icon", "M15.5 5l-7 7 7 7");
+export const pencil = () => icon("detail__edit-icon", "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z M15 5l4 4");
 
 export function tags(a, accent) {
 	return h(
