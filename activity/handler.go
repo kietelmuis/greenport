@@ -163,6 +163,38 @@ func validEmail(s string) bool {
 	return err == nil && a.Address == s
 }
 
+const relatedCount = 3
+
+// GET /api/activities/:id/related
+// Other activities with the same doelgroep and language, ranked by shared subdoelgroep, thema and toepassing.
+func (h *Handler) Related(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid activity id"})
+		return
+	}
+
+	act, err := h.repo.GetByID(c.Request.Context(), id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch activity"})
+		return
+	}
+
+	related, err := h.repo.Related(c.Request.Context(), act, relatedCount)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch related activities"})
+		return
+	}
+	if related == nil {
+		related = []Activity{}
+	}
+	c.JSON(http.StatusOK, related)
+}
+
 func parseOptionalInt64(val string) *int64 {
 	if val == "" {
 		return nil

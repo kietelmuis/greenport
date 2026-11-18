@@ -55,3 +55,16 @@ export async function getActivity(id) {
 		return null;
 	}
 }
+
+// activities sharing the most tags with this one
+export async function getRelated(id) {
+	try {
+		const r = await fetch(`/api/activities/${id}/related`);
+		if (!r.ok) return [];
+		const list = await r.json();
+		remember(list);
+		return list;
+	} catch {
+		return [];
+	}
+}

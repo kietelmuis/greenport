@@ -30,6 +30,19 @@ export function tags(a, accent) {
 	);
 }
 
+// activity card linking to its detail page; props are merged onto the <a>
+export function card(a, props = {}) {
+	return h(
+		"a",
+		{ ...props, class: "card" + (props.class ? " " + props.class : ""), href: `#/activiteit/${a.id}` },
+		h("h3", {}, a.title),
+		a.organizer && h("span", { class: "card__org" }, a.organizer.name),
+		tags(a, true),
+		h("p", {}, a.description),
+		chevron(),
+	);
+}
+
 // only allow http(s) links from the API
 export function safeUrl(u) {
 	try {

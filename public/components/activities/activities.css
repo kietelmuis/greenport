@@ -407,6 +407,8 @@ body {
 	.detail__section h2 { margin-bottom: 20px; }
 }
 
+.detail__related { margin-top: var(--l); }
+.detail__related h2 { margin: 0 0 var(--s); }
 
 .detail__side {
 	position: sticky;

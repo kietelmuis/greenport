@@ -48,6 +48,9 @@ type Repository interface {
 	List(ctx context.Context, filter ListFilter) ([]Activity, int, error)
 	Facets(ctx context.Context, filter ListFilter) (*Facets, error)
 	GetByID(ctx context.Context, id int64) (*Activity, error)
+	// Related returns up to limit other activities for the same school level and language,
+	// ranked by how many other tags they share with act.
+	Related(ctx context.Context, act *Activity, limit int) ([]Activity, error)
 	Create(ctx context.Context, act *Activity) error
 	// Update overwrites the editable fields of an existing activity and returns it.
 	// It returns sql.ErrNoRows when no live activity has that id.
@@ -213,6 +216,33 @@ func (r *bunRepository) GetByID(ctx context.Context, id int64) (*Activity, error
 	}
 	act.fillSummary()
 	return act, nil
+}
+
+func (r *bunRepository) Related(ctx context.Context, act *Activity, limit int) ([]Activity, error) {
+	// one point per shared tag; a NULL comparison falls to ELSE 0
+	const score = `(CASE WHEN act.sub_target_group_id = ? THEN 1 ELSE 0 END
+		+ CASE WHEN act.theme_id = ? THEN 1 ELSE 0 END
+		+ CASE WHEN act.format_type_id = ? THEN 1 ELSE 0 END)`
+	args := []any{act.SubTargetGroupID, act.ThemeID, act.FormatTypeID}
+
+	var out []Activity
+	err := r.db.NewSelect().
+		Model(&out).
+		Relation("Organizer").
+		Relation("TargetGroup").
+		Relation("SubTargetGroup").
+		Relation("Theme").
+		Relation("FormatType").
+		Relation("DurationBucket").
+		Where("act.id != ?", act.ID).
+		// a recommendation must suit the same students: same school level, same language
+		Where("act.target_group_id = ?", act.TargetGroupID).
+		Where("act.language_code = ?", act.LanguageCode).
+		OrderExpr(score+" DESC", args...).
+		Order("act.title ASC", "act.id ASC").
+		Limit(int64(limit)).
+		Scan(ctx)
+	return out, err
 }
 
 func (r *bunRepository) Create(ctx context.Context, act *Activity) error {

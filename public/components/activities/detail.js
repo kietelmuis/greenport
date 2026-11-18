@@ -1,5 +1,5 @@
-import { TOKEN_KEY } from "./data.js";
-import { chevronBack, h, pencil, safeUrl, tags } from "./dom.js";
+import { TOKEN_KEY, getRelated } from "./data.js";
+import { card, chevronBack, h, pencil, safeUrl, tags } from "./dom.js";
 
 function detailSection(title, text) {
 	return text ? h("section", { class: "detail__section" }, h("h2", {}, title), h("p", {}, text)) : null;
@@ -22,6 +22,18 @@ function locationCard(name) {
 		}),
 		h("a", { class: "button is-style-ghost", href: `https://www.google.com/maps/search/?api=1&query=${q}`, target: "_blank", rel: "noopener" }, "Open in Google Maps"),
 	);
+}
+
+// filled in once loaded; stays hidden when nothing shares a tag
+function relatedSection(id) {
+	const grid = h("div", { class: "grid" });
+	const section = h("section", { class: "detail__related", hidden: true }, h("h2", {}, "Vergelijkbare activiteiten"), grid);
+	getRelated(id).then((list) => {
+		if (!list.length) return;
+		grid.replaceChildren(...list.map((r, i) => card(r, { class: "enter", style: `--i:${i}` })));
+		section.hidden = false;
+	});
+	return section;
 }
 
 export function renderDetail(a) {
@@ -68,5 +80,6 @@ export function renderDetail(a) {
 				),
 			),
 		),
+		relatedSection(a.id),
 	);
 }

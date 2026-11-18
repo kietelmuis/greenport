@@ -1,5 +1,5 @@
 import { FILTERS, PAGE, api, params, remember, resetState, results, state } from "./data.js";
-import { chevron, h, icon, prefersReducedMotion, tags } from "./dom.js";
+import { card, h, icon, prefersReducedMotion } from "./dom.js";
 
 let ctrl; // aborts in-flight requests when filters change
 let pageCtrl; // aborts an in-flight page change
@@ -62,21 +62,7 @@ function renderResults() {
 	renderPager();
 	document.querySelector("#grid").replaceChildren(
 		...(items.length
-			? items.map((a) =>
-					h(
-						"a",
-						{
-							class: "card" + (fresh.includes(a) ? " enter" : ""),
-							style: `--i:${Math.min(fresh.indexOf(a), 10)}`,
-							href: `#/activiteit/${a.id}`,
-						},
-						h("h3", {}, a.title),
-						a.organizer && h("span", { class: "card__org" }, a.organizer.name),
-						tags(a, true),
-						h("p", {}, a.description),
-						chevron(),
-					),
-				)
+			? items.map((a) => card(a, { class: fresh.includes(a) ? "enter" : null, style: `--i:${Math.min(fresh.indexOf(a), 10)}` }))
 			: [h("div", { class: "empty" }, "Geen activiteiten gevonden. Probeer minder filters.")]),
 	);
 }
