@@ -1,5 +1,5 @@
 import { TOKEN_KEY, getRelated } from "./data.js";
-import { card, chevronBack, h, pencil, safeUrl, tags } from "./dom.js";
+import { card, chevronBack, h, icon, pencil, safeUrl, tags } from "./dom.js";
 
 function detailSection(title, text) {
 	return text ? h("section", { class: "detail__section" }, h("h2", {}, title), h("p", {}, text)) : null;
@@ -21,6 +21,34 @@ function locationCard(name) {
 			referrerpolicy: "no-referrer",
 		}),
 		h("a", { class: "button is-style-ghost", href: `https://www.google.com/maps/search/?api=1&query=${q}`, target: "_blank", rel: "noopener" }, "Open in Google Maps"),
+	);
+}
+
+// name and email as one block
+function contactCard(a) {
+	const name = a.contact_person ?? (a.contact_email ? (a.organizer?.name ?? "Contact") : null);
+	return h(
+		"aside",
+		{ class: "contact" },
+		h("h3", {}, "Contactpersoon"),
+		name
+			? h(
+					"div",
+					{},
+					h("p", { class: "contact__name" }, name),
+					a.contact_email && h("a", { class: "contact__link", href: `mailto:${a.contact_email}` }, a.contact_email, icon("contact__link-icon", "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6")),
+				)
+			: h("p", { class: "contact__none" }, "Geen contactpersoon bekend voor deze activiteit."),
+	);
+}
+
+// the activity's own website, kept apart from the contact person
+function websiteCard(url) {
+	return h(
+		"aside",
+		{ class: "contact" },
+		h("h3", {}, "Website"),
+		h("a", { class: "contact__link", href: url, target: "_blank", rel: "noopener" }, url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), icon("contact__link-icon", "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6")),
 	);
 }
 
@@ -63,21 +91,12 @@ export function renderDetail(a) {
 				detailSection("Beschrijving", a.description),
 				detailSection("Benodigdheden", a.requirements),
 				detailSection("Voorkennis", a.prerequisites),
+				h("div", { class: "detail__info" }, contactCard(a), url && websiteCard(url)),
 			),
 			h(
 				"div",
 				{ class: "detail__side" },
 				a.organizer && locationCard(a.organizer.name),
-				h(
-					"aside",
-					{ class: "contact" },
-					h("h3", {}, "Contactpersoon"),
-					a.contact_person || a.contact_email
-						? h("p", { class: "contact__name" }, a.contact_person ?? a.organizer?.name ?? "Contact")
-						: h("p", { class: "contact__none" }, "Geen contactpersoon bekend voor deze activiteit."),
-					a.contact_email && h("a", { class: "button", href: `mailto:${a.contact_email}` }, a.contact_email),
-					url && h("a", { class: "button is-style-ghost", href: url, target: "_blank", rel: "noopener" }, "Website"),
-				),
 			),
 		),
 		relatedSection(a.id),

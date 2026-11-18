@@ -424,12 +424,22 @@ body {
 	padding: var(--m);
 }
 
+.detail__main .contact { padding-left: 0; }
+
+/* contact and website side by side, wrapping on narrow screens */
+.detail__info { display: flex; flex-wrap: wrap; column-gap: var(--s); }
+
 @media (max-width: 87.49875em) { .detail__side { top: 120px; } }
 @media (max-width: 63.99875em) { .detail__side { position: static; } }
 
 .contact__name { font-size: 1.3rem; font-weight: 700; margin: 0; }
 .contact__none { margin: 0; color: var(--color-placeholder); }
-.contact .button, .location .button { justify-self: start; }
+.contact .button, .location .button, .contact__link { justify-self: start; }
+
+.contact__link { display: inline-flex; align-items: center; gap: .35em; color: var(--color-placeholder); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.contact__link:hover { color: var(--gc-dark); text-decoration-color: var(--color-green); }
+
+.contact__link-icon svg { display: block; width: 1em; height: 1em; }
 
 .location__name { margin: 0; font-weight: 700; }
 
