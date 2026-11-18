@@ -45,6 +45,7 @@ export function card(a, props = {}) {
 
 // only allow http(s) links from the API
 export function safeUrl(u) {
+	if (!u) return null;
 	try {
 		const p = new URL(u, location.href);
 		return p.protocol === "http:" || p.protocol === "https:" ? p.href : null;
