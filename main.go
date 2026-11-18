@@ -29,6 +29,7 @@ func main() {
 		api.GET("/activities", handler.List)
 		api.GET("/activities/facets", handler.Facets)
 		api.GET("/activities/:id", handler.Get)
+		api.GET("/activities/:id/related", handler.Related)
 	}
 
 	// Writes are only registered when an admin token is configured, so they stay off by default.
