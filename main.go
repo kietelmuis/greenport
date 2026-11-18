@@ -42,6 +42,7 @@ func main() {
 	r.StaticFile("/", "./public/index.html")
 	r.Static("/css", "./public/css")
 	r.Static("/components", "./public/components")
+	r.Static("/img", "./public/img")
 
 	log.Println("Server running on http://localhost:8080")
 	if err := r.Run(); err != nil {

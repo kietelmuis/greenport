@@ -107,6 +107,7 @@ body {
 
 .filters__head h2 {
 	margin: 0;
+	color: var(--gc-white);
 	font-size: 1.5rem;
 	font-weight: 700;
 	line-height: 1.1;
@@ -388,10 +389,10 @@ body {
 	gap: var(--m);
 	background: var(--color-white);
 	border-radius: var(--radius);
-	padding: var(--m);
+	padding: var(--m) var(--m) var(--m) 0;
 }
 
-.detail__main h3, .contact h3, .location h3 {
+.contact h3, .location h3 {
 	margin: 0 0 .4em;
 	font-size: .75rem;
 	letter-spacing: .08em;
@@ -399,7 +400,13 @@ body {
 	color: var(--color-placeholder);
 }
 
-.detail__main p { margin: 0; font-size: 1.05rem; line-height: 1.7; }
+.detail__section h2 { margin-bottom: 30px; }
+.detail__section p { margin: 0; line-height: 1.6; }
+
+@media (max-width: 63.99875em) {
+	.detail__section h2 { margin-bottom: 20px; }
+}
+
 
 .detail__side {
 	position: sticky;
@@ -420,7 +427,7 @@ body {
 
 .contact__name { font-size: 1.3rem; font-weight: 700; margin: 0; }
 .contact__none { margin: 0; color: var(--color-placeholder); }
-.contact .btn, .location .btn { text-align: center; overflow-wrap: anywhere; }
+.contact .button, .location .button { justify-self: start; }
 
 .location__name { margin: 0; font-weight: 700; }
 
@@ -432,26 +439,10 @@ body {
 	background: var(--color-white);
 }
 
-.btn {
-	display: inline-block;
-	text-decoration: none;
-	background: var(--gc-dark);
-	color: var(--color-white);
-	border-radius: var(--radius-pill);
-	padding: .8em 1.4em;
-	font-weight: 600;
-	transition: background-color .3s var(--ease-ios), color .3s var(--ease-ios), transform .4s var(--ease-spring);
-	-webkit-tap-highlight-color: transparent;
-}
-
-.btn:hover { background: var(--color-primary-hover); color: var(--color-white); }
-.btn--ghost { background: transparent; color: var(--gc-dark); border: 2px solid var(--gc-dark); }
-.btn--ghost:hover { background: var(--gc-dark); }
-
 .card .tags { grid-area: tags; }
 
 .card:active { transform: scale(.985); transition-duration: .12s; }
-.btn:active, .filters__reset:active { transform: scale(.96); transition-duration: .12s; }
+.filters__reset:active { transform: scale(.96); transition-duration: .12s; }
 
 /* ---------- motion ---------- */
 
