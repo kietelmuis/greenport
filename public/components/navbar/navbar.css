@@ -73,7 +73,7 @@ input[type=submit]::after {
 	top: 4px;
 	display: inline-block;
 	left: 0;
-	background: url(./icon-title.svg);
+	background: url(../../img/icon-title.svg);
 	height: 18px;
 	-webkit-transform: rotate(180deg);
 	transform: rotate(180deg);

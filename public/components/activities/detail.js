@@ -2,7 +2,7 @@ import { TOKEN_KEY } from "./data.js";
 import { chevronBack, h, pencil, safeUrl, tags } from "./dom.js";
 
 function detailSection(title, text) {
-	return text ? h("section", {}, h("h3", {}, title), h("p", {}, text)) : null;
+	return text ? h("section", { class: "detail__section" }, h("h2", {}, title), h("p", {}, text)) : null;
 }
 
 // The data has no address field yet, so Google searches by organizer name.
@@ -20,7 +20,7 @@ function locationCard(name) {
 			loading: "lazy",
 			referrerpolicy: "no-referrer",
 		}),
-		h("a", { class: "btn btn--ghost", href: `https://www.google.com/maps/search/?api=1&query=${q}`, target: "_blank", rel: "noopener" }, "Open in Google Maps"),
+		h("a", { class: "button is-style-ghost", href: `https://www.google.com/maps/search/?api=1&query=${q}`, target: "_blank", rel: "noopener" }, "Open in Google Maps"),
 	);
 }
 
@@ -33,9 +33,13 @@ export function renderDetail(a) {
 			"header",
 			{ class: "detail__hero" },
 			h("a", { class: "detail__back", href: "#/" }, chevronBack(), "Alle activiteiten"),
-			h("h1", {}, a.title),
-			a.organizer && h("p", { class: "detail__org" }, a.organizer.name),
-			h("div", { class: "tags" }, [...tags(a, true).children, ...facts.map((f) => h("span", { class: "tag" }, f))]),
+			h(
+				"div",
+				{ class: "header__caption" },
+				h("h1", {}, a.title),
+				a.organizer && h("p", { class: "detail__org" }, a.organizer.name),
+				h("div", { class: "tags" }, [...tags(a, true).children, ...facts.map((f) => h("span", { class: "tag" }, f))]),
+			),
 			sessionStorage.getItem(TOKEN_KEY) ? h("a", { class: "detail__edit", href: `#/activiteit/${a.id}/bewerken`, title: "Bewerken", "aria-label": "Activiteit bewerken" }, pencil()) : null,
 		),
 		h(
@@ -59,8 +63,8 @@ export function renderDetail(a) {
 					a.contact_person || a.contact_email
 						? h("p", { class: "contact__name" }, a.contact_person ?? a.organizer?.name ?? "Contact")
 						: h("p", { class: "contact__none" }, "Geen contactpersoon bekend voor deze activiteit."),
-					a.contact_email && h("a", { class: "btn", href: `mailto:${a.contact_email}` }, a.contact_email),
-					url && h("a", { class: "btn btn--ghost", href: url, target: "_blank", rel: "noopener" }, "Website"),
+					a.contact_email && h("a", { class: "button", href: `mailto:${a.contact_email}` }, a.contact_email),
+					url && h("a", { class: "button is-style-ghost", href: url, target: "_blank", rel: "noopener" }, "Website"),
 				),
 			),
 		),
