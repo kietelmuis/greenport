@@ -52,13 +52,16 @@ function websiteCard(url) {
 	);
 }
 
-// filled in once loaded; stays hidden when nothing shares a tag
+// filled in once loaded; says so when nothing shares a tag
 function relatedSection(id) {
 	const grid = h("div", { class: "grid" });
 	const section = h("section", { class: "detail__related", hidden: true }, h("h2", {}, "Vergelijkbare activiteiten"), grid);
 	getRelated(id).then((list) => {
-		if (!list.length) return;
-		grid.replaceChildren(...list.map((r, i) => card(r, { class: "enter", style: `--i:${i}` })));
+		grid.replaceChildren(
+			...(list.length
+				? list.map((r, i) => card(r, { class: "enter", style: `--i:${i}` }))
+				: [h("p", { class: "detail__related-none" }, "Geen vergelijkbare activiteiten gevonden.")]),
+		);
 		section.hidden = false;
 	});
 	return section;

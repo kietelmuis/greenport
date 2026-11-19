@@ -409,6 +409,7 @@ body {
 
 .detail__related { margin-top: var(--l); }
 .detail__related h2 { margin: 0 0 var(--s); }
+.detail__related-none { grid-column: 1 / -1; margin: 0; color: var(--color-placeholder); }
 
 .detail__side {
 	position: sticky;
