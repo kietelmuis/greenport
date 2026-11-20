@@ -1,4 +1,4 @@
-import { TOKEN_KEY, getRelated } from "./data.js";
+import { getRelated, getToken } from "./data.js";
 import { card, chevronBack, h, icon, pencil, safeUrl, tags } from "./dom.js";
 
 function detailSection(title, text) {
@@ -83,7 +83,7 @@ export function renderDetail(a) {
 				a.organizer && h("p", { class: "detail__org" }, a.organizer.name),
 				h("div", { class: "tags" }, [...tags(a, true).children, ...facts.map((f) => h("span", { class: "tag" }, f))]),
 			),
-			sessionStorage.getItem(TOKEN_KEY) ? h("a", { class: "detail__edit", href: `#/activiteit/${a.id}/bewerken`, title: "Bewerken", "aria-label": "Activiteit bewerken" }, pencil()) : null,
+			getToken() ? h("a", { class: "detail__edit", href: `#/activiteit/${a.id}/bewerken`, title: "Bewerken", "aria-label": "Activiteit bewerken" }, pencil()) : null,
 		),
 		h(
 			"div",
