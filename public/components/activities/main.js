@@ -1,4 +1,4 @@
-import { getActivity } from "./data.js";
+import { getActivity, getToken } from "./data.js";
 import { renderDetail } from "./detail.js";
 import { renderEdit, loadOptions } from "./edit.js";
 import { h, prefersReducedMotion } from "./dom.js";
@@ -21,6 +21,10 @@ async function route() {
 	const m = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
 	const auth = { "#/inloggen": renderSignin, "#/wachtwoord-vergeten": renderForgot }[hash];
 	const editing = !!(m && m[2]);
+	if (editing && !getToken()) {
+		location.hash = "#/inloggen";
+		return;
+	}
 	const list = document.querySelector("#list-view");
 	const detail = document.querySelector("#detail");
 	const act = m && (await getActivity(Number(m[1])));

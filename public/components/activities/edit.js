@@ -1,4 +1,4 @@
-import { TOKEN_KEY, api, getToken, remember } from "./data.js";
+import { api, getToken, remember } from "./data.js";
 import { chevronBack, h, icon } from "./dom.js";
 
 // lookup lists for the selects; facets return every value with its name (or label for durations)
@@ -107,8 +107,6 @@ async function save(form, a) {
 		throw new Error("Kies een doelgroep, thema en toepassing.");
 	}
 
-	const token = text("token");
-
 	const body = {
 		title: text("title"),
 		description: text("description"),
@@ -128,14 +126,15 @@ async function save(form, a) {
 
 	const r = await fetch(`/api/activities/${a.id}`, {
 		method: "PUT",
-		headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+		headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
 		body: JSON.stringify(body),
 	});
+	if (r.status === 401) throw new Error("Je sessie is verlopen. Log opnieuw in om op te slaan.");
+	if (r.status === 404) throw new Error("Je kunt alleen activiteiten van je eigen organisatie bewerken.");
 	if (!r.ok) {
 		const data = await r.json().catch(() => ({}));
 		throw new Error(data.error || r.statusText);
 	}
-	sessionStorage.setItem(TOKEN_KEY, token);
 	return r.json();
 }
 
@@ -256,7 +255,6 @@ export function renderEdit(a, opts) {
 					"div",
 					{ class: "edit__save edit__actions" },
 					h("h3", {}, "Opslaan"),
-					field("Beheerderstoken", h("input", { name: "token", type: "password", required: true, value: getToken() ?? "", autocomplete: "off" })),
 					submit,
 					h("a", { class: "edit__cancel", href: back }, "Annuleren"),
 					errorBox,

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"greenport/activity"
+	"greenport/auth"
 	"greenport/db"
 	"log"
 	"os"
@@ -18,8 +20,17 @@ func main() {
 	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)")
 	defer database.Close()
 
+	if len(os.Args) > 1 && os.Args[1] == "add-editor" {
+		if err := addEditor(context.Background(), database, os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		log.Println("page editor added")
+		return
+	}
+
 	repo := activity.NewRepository(database)
 	handler := activity.NewHandler(repo)
+	authn := auth.New(database)
 
 	r := gin.Default()
 	_ = r.SetTrustedProxies(nil)
@@ -30,14 +41,8 @@ func main() {
 		api.GET("/activities/facets", handler.Facets)
 		api.GET("/activities/:id", handler.Get)
 		api.GET("/activities/:id/related", handler.Related)
-	}
-
-	// Writes are only registered when an admin token is configured, so they stay off by default.
-	if token := os.Getenv("GREENPORT_ADMIN_TOKEN"); token != "" {
-		admin := api.Group("", requireAdmin(token))
-		admin.PUT("/activities/:id", handler.Update)
-	} else {
-		log.Println("GREENPORT_ADMIN_TOKEN not set: activity editing is disabled")
+		api.POST("/login", authn.Login)
+		api.PUT("/activities/:id", authn.Require(), handler.Update)
 	}
 
 	r.StaticFile("/", "./public/index.html")

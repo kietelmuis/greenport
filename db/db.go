@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"greenport/activity"
+	"greenport/auth"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
@@ -38,6 +39,8 @@ func migrate(ctx context.Context, db *bun.DB) error {
 		(*activity.FormatType)(nil),
 		(*activity.DurationBucket)(nil),
 		(*activity.Activity)(nil),
+		(*auth.PageEditor)(nil),
+		(*auth.Session)(nil),
 	}
 
 	for _, model := range models {

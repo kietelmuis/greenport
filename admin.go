@@ -1,22 +1,36 @@
 package main
 
 import (
-	"crypto/subtle"
-	"net/http"
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
 	"strings"
 
-	"github.com/gin-gonic/gin"
+	"greenport/auth"
+
+	"github.com/uptrace/bun"
 )
 
-// requireAdmin accepts requests carrying "Authorization: Bearer <token>".
-func requireAdmin(token string) gin.HandlerFunc {
-	want := []byte(token)
-	return func(c *gin.Context) {
-		got, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
-		if !ok || subtle.ConstantTimeCompare([]byte(got), want) != 1 {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
-			return
-		}
-		c.Next()
+// addEditor implements `greenport add-editor <email> <organizer_id>`. The password is read from stdin.
+func addEditor(ctx context.Context, database *bun.DB, args []string) error {
+	if len(args) != 2 {
+		return errors.New("usage: greenport add-editor <email> <organizer_id>  (password is read from stdin)")
 	}
+	organizerID, err := strconv.ParseInt(args[1], 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid organizer_id: %w", err)
+	}
+
+	fmt.Fprint(os.Stderr, "password: ")
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	password := strings.TrimRight(line, "\r\n")
+
+	return auth.CreateEditor(ctx, database, args[0], password, organizerID)
 }
