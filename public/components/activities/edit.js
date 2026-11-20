@@ -193,8 +193,6 @@ export function renderEdit(a, opts) {
 			h("a", { class: "detail__back", href: back }, chevronBack(), "Terug naar activiteit"),
 			h("h1", {}, "Activiteit bewerken"),
 			h("p", { class: "detail__org" }, a.title),
-			errorBox,
-			h("div", { class: "edit__bar" }, submit),
 		),
 		h(
 			"div",
@@ -246,6 +244,12 @@ export function renderEdit(a, opts) {
 						),
 					),
 				),
+		),
+		h(
+			"div",
+			{ class: "edit__footer" },
+			errorBox,
+			submit,
 		),
 	);
 
