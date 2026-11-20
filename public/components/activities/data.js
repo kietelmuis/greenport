@@ -1,7 +1,7 @@
 export const PAGE = 10;
 
-// admin token, kept per tab; its presence shows the edit button
-export const TOKEN_KEY = "greenport-admin-token";
+// login token, kept per tab (or longer with "onthoud mij"); its presence shows the edit button
+export const TOKEN_KEY = "greenport-token";
 
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
 

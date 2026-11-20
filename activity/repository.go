@@ -53,8 +53,8 @@ type Repository interface {
 	Related(ctx context.Context, act *Activity, limit int) ([]Activity, error)
 	Create(ctx context.Context, act *Activity) error
 	// Update overwrites the editable fields of an existing activity and returns it.
-	// It returns sql.ErrNoRows when no live activity has that id.
-	Update(ctx context.Context, id int64, in ActivityInput) (*Activity, error)
+	// It returns sql.ErrNoRows when no live activity has that id, or when the activity belongs to another organizer than organizerID.
+	Update(ctx context.Context, id int64, in ActivityInput, organizerID int64) (*Activity, error)
 }
 
 // ActivityInput holds the fields an editor may change. card_code and id are not editable.
@@ -270,7 +270,7 @@ func (r *bunRepository) checkRef(ctx context.Context, table string, id int64, li
 	return nil
 }
 
-func (r *bunRepository) Update(ctx context.Context, id int64, in ActivityInput) (*Activity, error) {
+func (r *bunRepository) Update(ctx context.Context, id int64, in ActivityInput, organizerID int64) (*Activity, error) {
 	// SQLite foreign keys are not enforced on this connection, so check references here.
 	required := []struct {
 		table string
@@ -322,7 +322,7 @@ func (r *bunRepository) Update(ctx context.Context, id int64, in ActivityInput) 
 		UpdatedAt:        time.Now().UTC(),
 	}
 
-	res, err := r.db.NewUpdate().
+	q := r.db.NewUpdate().
 		Model(act).
 		Column(
 			"title", "description", "requirements", "prerequisites", "language_code",
@@ -332,7 +332,8 @@ func (r *bunRepository) Update(ctx context.Context, id int64, in ActivityInput) 
 		).
 		WherePK().
 		Where("deleted_at IS NULL").
-		Exec(ctx)
+		Where("organizer_id = ?", organizerID)
+	res, err := q.Exec(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"greenport/auth"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -99,7 +101,7 @@ func (h *Handler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, act)
 }
 
-// PUT /api/activities/:id (admin only). Replaces the editable fields.
+// PUT /api/activities/:id (page editors, own organizer only). Replaces the editable fields.
 func (h *Handler) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -136,7 +138,11 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	act, err := h.repo.Update(c.Request.Context(), id, in)
+	// editors stay within their organizer and cannot hand an activity to another one
+	organizerID := auth.OrganizerFrom(c)
+	in.OrganizerID = &organizerID
+
+	act, err := h.repo.Update(c.Request.Context(), id, in, organizerID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
