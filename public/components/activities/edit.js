@@ -1,4 +1,4 @@
-import { TOKEN_KEY, api, remember } from "./data.js";
+import { TOKEN_KEY, api, getToken, remember } from "./data.js";
 import { chevronBack, h, icon } from "./dom.js";
 
 // lookup lists for the selects; facets return every value with its name (or label for durations)
@@ -256,7 +256,7 @@ export function renderEdit(a, opts) {
 					"div",
 					{ class: "edit__save edit__actions" },
 					h("h3", {}, "Opslaan"),
-					field("Beheerderstoken", h("input", { name: "token", type: "password", required: true, value: sessionStorage.getItem(TOKEN_KEY) ?? "", autocomplete: "off" })),
+					field("Beheerderstoken", h("input", { name: "token", type: "password", required: true, value: getToken() ?? "", autocomplete: "off" })),
 					submit,
 					h("a", { class: "edit__cancel", href: back }, "Annuleren"),
 					errorBox,
