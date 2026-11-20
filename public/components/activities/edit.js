@@ -148,7 +148,7 @@ export function renderEdit(a, opts) {
 	}
 
 	const errorBox = h("p", { class: "edit__error", role: "alert" });
-	const submit = h("button", { class: "btn", type: "submit" }, "Opslaan");
+	const submit = h("button", { class: "button edit__submit", type: "submit" }, "Opslaan");
 
 	// disabled fields are left out of FormData, so hidden contact details save as null
 	const shown = a.contact_person != null || a.contact_email != null;
@@ -193,73 +193,59 @@ export function renderEdit(a, opts) {
 			h("a", { class: "detail__back", href: back }, chevronBack(), "Terug naar activiteit"),
 			h("h1", {}, "Activiteit bewerken"),
 			h("p", { class: "detail__org" }, a.title),
+			errorBox,
+			h("div", { class: "edit__bar" }, submit),
 		),
 		h(
 			"div",
-			{ class: "edit__layout" },
-			h(
-				"div",
-				{ class: "edit__main" },
-				section(
-					"Inhoud",
-					field("Titel", h("input", { name: "title", required: true, value: a.title })),
-					field("Beschrijving", h("textarea", { name: "description", required: true, rows: 6 }, a.description)),
-				),
-				section(
-					"Vereisten",
-					row(
-						field("Benodigdheden", h("textarea", { name: "requirements" }, a.requirements ?? "")),
-						field("Voorkennis", h("textarea", { name: "prerequisites" }, a.prerequisites ?? "")),
-					),
-				),
-					h(
-						"div",
-						{ class: "edit__pair" },
-						h(
-							"div",
-							{ class: "edit__section" },
-							section(
-								"Indeling",
-								select("organizer_id", "Organisator", opts.organizers, a.organizer_id, false),
-								select("target_group_id", "Doelgroep", opts.target_groups, a.target_group_id, true),
-								select("sub_target_group_id", "Sub-doelgroep", opts.sub_target_groups, a.sub_target_group_id, false),
-								select("theme_id", "Thema", opts.themes, a.theme_id, true),
-								select("format_type_id", "Toepassing", opts.format_types, a.format_type_id, true),
-								select("duration_bucket_id", "Duur", opts.duration_buckets, a.duration_bucket_id, false),
-							),
-						),
-						h(
-							"div",
-							{ class: "edit__section" },
-							h(
-								"section",
-								{ class: "edit__section" },
-								h(
-									"div",
-									{ class: "edit__sechead" },
-									h("h3", {}, "Contact"),
-									contactToggle,
-								),
-								field("Contactpersoon", contactPerson),
-								field("Contact e-mail", contactEmail),
-								field("Website", h("input", { name: "url", type: "url", value: a.url ?? "" })),
-								field("Taal", h("input", { name: "language_code", maxlength: 5, value: a.language_code ?? "nl" })),
-							),
-						),
-					),
+			{ class: "edit__main" },
+			section(
+				"Inhoud",
+				field("Titel", h("input", { name: "title", required: true, value: a.title })),
+				field("Beschrijving", h("textarea", { name: "description", required: true, rows: 6 }, a.description)),
 			),
-			h(
-				"aside",
-				{ class: "edit__side" },
+			section(
+				"Vereisten",
+				row(
+					field("Benodigdheden", h("textarea", { name: "requirements" }, a.requirements ?? "")),
+					field("Voorkennis", h("textarea", { name: "prerequisites" }, a.prerequisites ?? "")),
+				),
+			),
 				h(
 					"div",
-					{ class: "edit__save edit__actions" },
-					h("h3", {}, "Opslaan"),
-					submit,
-					h("a", { class: "edit__cancel", href: back }, "Annuleren"),
-					errorBox,
+					{ class: "edit__pair" },
+					h(
+						"div",
+						{ class: "edit__section" },
+						section(
+							"Indeling",
+							select("organizer_id", "Organisator", opts.organizers, a.organizer_id, false),
+							select("target_group_id", "Doelgroep", opts.target_groups, a.target_group_id, true),
+							select("sub_target_group_id", "Sub-doelgroep", opts.sub_target_groups, a.sub_target_group_id, false),
+							select("theme_id", "Thema", opts.themes, a.theme_id, true),
+							select("format_type_id", "Toepassing", opts.format_types, a.format_type_id, true),
+							select("duration_bucket_id", "Duur", opts.duration_buckets, a.duration_bucket_id, false),
+						),
+					),
+					h(
+						"div",
+						{ class: "edit__section" },
+						h(
+							"section",
+							{ class: "edit__section" },
+							h(
+								"div",
+								{ class: "edit__sechead" },
+								h("h3", {}, "Contact"),
+								contactToggle,
+							),
+							field("Contactpersoon", contactPerson),
+							field("Contact e-mail", contactEmail),
+							field("Website", h("input", { name: "url", type: "url", value: a.url ?? "" })),
+							field("Taal", h("input", { name: "language_code", maxlength: 5, value: a.language_code ?? "nl" })),
+						),
+					),
 				),
-			),
 		),
 	);
 

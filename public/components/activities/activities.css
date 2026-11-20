@@ -80,8 +80,7 @@ body {
    Huisstijl: dark-green (#002300) panel, white type, green (#3CCC2A) accent,
    bold headings, and the circle motif from the handbook as a faint corner pattern. */
 
-.filters,
-.edit__save {
+.filters {
 	position: sticky;
 	top: 180px;
 	background-color: var(--gc-dark);
@@ -470,7 +469,6 @@ body {
 .detail.animate .detail__main { animation: rise .6s var(--ease-ios) .06s both; }
 .detail.animate .detail__side { animation: rise .6s var(--ease-ios) .12s both; }
 .detail.animate .edit__main { animation: rise .6s var(--ease-ios) .06s both; }
-.detail.animate .edit__side { animation: rise .6s var(--ease-ios) .12s both; }
 
 /* list <-> detail: iOS push / pop. Navbar keeps its own layer so it doesn't fade. */
 .nav { view-transition-name: site-nav; }
@@ -534,17 +532,6 @@ body {
 
 /* ---------- edit form ---------- */
 
-.edit__layout {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 24rem;
-	gap: var(--m);
-	align-items: start;
-}
-
-@media (max-width: 63.99875em) {
-	.edit__layout { grid-template-columns: 1fr; }
-}
-
 .edit__main,
 .edit__card {
 	display: grid;
@@ -554,33 +541,24 @@ body {
 	padding: var(--m);
 }
 
-.edit__side {
-	display: grid;
+.edit__bar {
+	position: absolute;
+	top: var(--m);
+	right: var(--m);
+	display: flex;
+	align-items: center;
 	gap: var(--s);
-	align-content: start;
 }
 
-.edit__save {
-	order: -1;
-	position: sticky;
-	top: 180px;
-	z-index: 2;
-	display: grid;
-	gap: var(--s);
-	padding: var(--m);
-	color: var(--gc-white);
-	border-radius: var(--radius);
+@media (max-width: 47.99875em) {
+	.edit__bar { position: static; margin-top: var(--s); }
 }
 
-@media (max-width: 87.49875em) { .edit__save { top: 120px; } }
-@media (max-width: 63.99875em) { .edit__save { top: auto; bottom: var(--s); } }
-
-.edit__save h3 { color: rgba(254, 255, 250, .65); }
-.edit__save .form__field { color: var(--gc-white); }
-.edit__save .edit__cancel { color: var(--gc-white); }
-.edit__save .edit__error { color: #ffb4a8; }
-.edit__save .btn { background: var(--color-green); color: var(--gc-dark); }
-.edit__save .btn:hover { background: var(--gc-white); color: var(--gc-dark); }
+.detail__hero .edit__error { color: #ffb4a8; margin-top: var(--xs); }
+.edit__submit { margin: 0; border: 0; font-family: inherit; background: var(--color-green); color: var(--gc-dark); }
+.edit__submit:hover, .edit__submit:focus-visible { background: var(--gc-white); color: var(--gc-dark); }
+.edit__submit:disabled { opacity: .5; cursor: default; }
+.edit__submit::after { display: none; }
 
 .edit__section { display: grid; gap: var(--s); align-content: start; }
 
@@ -726,8 +704,6 @@ body {
 	border-color: var(--gc-dark);
 }
 
-.edit__actions { gap: var(--s); }
-
 .form__field input:disabled,
 .form__field input:disabled:hover { opacity: .5; cursor: not-allowed; border-color: #dfe6dc; }
 
@@ -773,19 +749,6 @@ body {
 .switch__input:checked + .switch__track { background: var(--gc-dark); }
 .switch__input:checked + .switch__track .switch__knob { transform: translateX(20px); }
 .switch__input:focus-visible + .switch__track { outline: 2px solid var(--gc-dark); outline-offset: 3px; }
-
-.edit__actions .btn {
-	width: 100%;
-	box-sizing: border-box;
-	text-align: center;
-	border: 0;
-	font: inherit;
-	cursor: pointer;
-}
-
-.edit__actions .btn:disabled { opacity: .5; cursor: default; }
-
-.edit__cancel { text-align: center; font-weight: 600; color: var(--gc-dark); }
 
 .edit__error { margin: 0; color: #b00020; font-weight: 600; font-size: .9rem; }
 
