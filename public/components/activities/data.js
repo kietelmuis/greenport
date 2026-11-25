@@ -1,4 +1,4 @@
-export const PAGE = 10;
+export const PAGE = 5;
 
 // login token, kept per tab (or longer with "onthoud mij"); its presence shows the edit button
 export const TOKEN_KEY = "greenport-token";
