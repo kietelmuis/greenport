@@ -30,12 +30,12 @@ const (
 // filterFromQuery reads the shared filter params used by List and Facets.
 func filterFromQuery(c *gin.Context) ListFilter {
 	return ListFilter{
-		TargetGroupID:    parseOptionalInt64(c.Query("target_group_id")),
-		ThemeID:          parseOptionalInt64(c.Query("theme_id")),
-		FormatTypeID:     parseOptionalInt64(c.Query("format_type_id")),
-		DurationBucketID: parseOptionalInt64(c.Query("duration_bucket_id")),
-		OrganizerID:      parseOptionalInt64(c.Query("organizer_id")),
-		Search:           strings.TrimSpace(c.Query("search")),
+		TargetGroupIDs:    parseIDs(c.QueryArray("target_group_id")),
+		ThemeIDs:          parseIDs(c.QueryArray("theme_id")),
+		FormatTypeIDs:     parseIDs(c.QueryArray("format_type_id")),
+		DurationBucketIDs: parseIDs(c.QueryArray("duration_bucket_id")),
+		OrganizerIDs:      parseIDs(c.QueryArray("organizer_id")),
+		Search:            strings.TrimSpace(c.Query("search")),
 	}
 }
 
@@ -44,7 +44,8 @@ type listResponse struct {
 	Total int        `json:"total"`
 }
 
-// GET /api/activities?theme_id=1&target_group_id=2&search=drone&limit=20&offset=0
+// GET /api/activities?theme_id=1&theme_id=3&target_group_id=2&search=drone&limit=20&offset=0
+// A filter param may repeat: values of one filter match any (OR), different filters must all match (AND).
 func (h *Handler) List(c *gin.Context) {
 	filter := filterFromQuery(c)
 
@@ -210,4 +211,17 @@ func parseOptionalInt64(val string) *int64 {
 		return nil
 	}
 	return &parsed
+}
+
+// parseIDs reads repeated query values, also accepting comma-separated ones ("1,3"), skipping invalid ones.
+func parseIDs(vals []string) []int64 {
+	var out []int64
+	for _, v := range vals {
+		for _, part := range strings.Split(v, ",") {
+			if n := parseOptionalInt64(strings.TrimSpace(part)); n != nil {
+				out = append(out, *n)
+			}
+		}
+	}
+	return out
 }

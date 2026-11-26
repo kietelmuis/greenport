@@ -20,20 +20,20 @@ export const FILTERS = [
 	{ key: "organizer_id", facet: "organizers", label: "Organisator" },
 ];
 
-// what the user picked
-export const state = { search: "", ...Object.fromEntries(FILTERS.map((f) => [f.key, null])) };
+// what the user picked: a Set of ids per filter (any of them matches)
+export const state = { search: "", ...Object.fromEntries(FILTERS.map((f) => [f.key, new Set()])) };
 
 // what the server returned for it
 export const results = { items: [], total: 0, page: 1 };
 
 export function resetState() {
 	state.search = "";
-	for (const f of FILTERS) state[f.key] = null;
+	for (const f of FILTERS) state[f.key].clear();
 }
 
 export function params(offset) {
 	const p = new URLSearchParams();
-	for (const f of FILTERS) if (state[f.key] != null) p.set(f.key, state[f.key]);
+	for (const f of FILTERS) for (const id of state[f.key]) p.append(f.key, id);
 	if (state.search) p.set("search", state.search);
 	if (offset != null) p.set("limit", PAGE), p.set("offset", offset);
 	return p;

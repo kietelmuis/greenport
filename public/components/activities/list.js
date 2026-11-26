@@ -25,7 +25,8 @@ function buildFilters(facets) {
 								class: "chip",
 								type: "button",
 								onclick: () => {
-									state[f.key] = state[f.key] === v.id ? null : v.id;
+									const picked = state[f.key];
+									if (!picked.delete(v.id)) picked.add(v.id);
 									refresh();
 								},
 							},
@@ -46,7 +47,7 @@ function updateFilters(facets) {
 	const counts = new Map(FILTERS.flatMap((f) => facets[f.facet].map((v) => [`${f.key}:${v.id}`, v.count])));
 	for (const { f, id, btn, count } of chipRefs) {
 		count.textContent = String(counts.get(`${f.key}:${id}`) ?? 0);
-		btn.setAttribute("aria-pressed", String(state[f.key] === id));
+		btn.setAttribute("aria-pressed", String(state[f.key].has(id)));
 	}
 }
 
