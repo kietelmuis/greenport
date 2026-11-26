@@ -12,13 +12,14 @@ import (
 )
 
 // ListFilter holds optional query filters and paging passed from the HTTP handler.
+// Each ID list matches activities with any of its values; empty means no filter.
 type ListFilter struct {
-	TargetGroupID    *int64
-	ThemeID          *int64
-	FormatTypeID     *int64
-	DurationBucketID *int64
-	OrganizerID      *int64
-	Search           string
+	TargetGroupIDs    []int64
+	ThemeIDs          []int64
+	FormatTypeIDs     []int64
+	DurationBucketIDs []int64
+	OrganizerIDs      []int64
+	Search            string
 
 	// Limit/Offset apply to List only (0 limit = no limit). Facets ignore them.
 	Limit  int
@@ -96,17 +97,17 @@ type cond struct {
 func (f ListFilter) conditions(skip string) []cond {
 	var out []cond
 	for _, d := range []struct {
-		col string
-		val *int64
+		col  string
+		vals []int64
 	}{
-		{"target_group_id", f.TargetGroupID},
-		{"theme_id", f.ThemeID},
-		{"format_type_id", f.FormatTypeID},
-		{"duration_bucket_id", f.DurationBucketID},
-		{"organizer_id", f.OrganizerID},
+		{"target_group_id", f.TargetGroupIDs},
+		{"theme_id", f.ThemeIDs},
+		{"format_type_id", f.FormatTypeIDs},
+		{"duration_bucket_id", f.DurationBucketIDs},
+		{"organizer_id", f.OrganizerIDs},
 	} {
-		if d.val != nil && d.col != skip {
-			out = append(out, cond{"act." + d.col + " = ?", []any{*d.val}})
+		if len(d.vals) > 0 && d.col != skip {
+			out = append(out, cond{"act." + d.col + " IN (?)", []any{bun.In(d.vals)}})
 		}
 	}
 	if f.Search != "" {
