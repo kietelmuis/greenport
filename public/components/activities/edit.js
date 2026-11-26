@@ -148,7 +148,18 @@ export function renderEdit(a, opts) {
 	}
 
 	const errorBox = h("p", { class: "edit__error", role: "alert" });
-	const submit = h("button", { class: "button edit__submit", type: "submit" }, "Opslaan");
+	const submitLabel = h("span", {}, "Opslaan");
+	const submit = h(
+		"button",
+		{ class: "button edit__submit", type: "submit" },
+		icon("edit__submit-icon", "M5 12.5l4.5 4.5L19 7.5"),
+		submitLabel,
+	);
+	const busy = (on) => {
+		submit.disabled = on;
+		submit.toggleAttribute("aria-busy", on);
+		submitLabel.textContent = on ? "Opslaan…" : "Opslaan";
+	};
 
 	// disabled fields are left out of FormData, so hidden contact details save as null
 	const shown = a.contact_person != null || a.contact_email != null;
@@ -176,14 +187,14 @@ export function renderEdit(a, opts) {
 			onsubmit: async (e) => {
 				e.preventDefault();
 				errorBox.textContent = "";
-				submit.disabled = true;
+				busy(true);
 				try {
 					const updated = await save(form, a);
 					remember([updated]);
 					location.hash = back;
 				} catch (err) {
 					errorBox.textContent = err.message;
-					submit.disabled = false;
+					busy(false);
 				}
 			},
 		},
