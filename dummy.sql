@@ -1,7 +1,7 @@
--- 40 dummy activities for testing pagination and filters.
+-- 500 dummy activities for testing pagination and filters.
 -- Run after test.sql (it relies on its lookup rows): sqlite3 greenport.db < dummy.sql
 -- Remove again with: DELETE FROM activities WHERE card_code LIKE 'dummy-%';
-WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40),
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500),
 words(k, onderwerp) AS (VALUES
   (0, 'kas'), (1, 'compost'), (2, 'bijen'), (3, 'tulpen'), (4, 'regenwater'),
   (5, 'moestuin'), (6, 'zaden'), (7, 'wormen'), (8, 'kruiden'), (9, 'oogst')),
