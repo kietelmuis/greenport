@@ -5,52 +5,29 @@ import (
 	"database/sql"
 	"log"
 
-	"greenport/activity"
-	"greenport/auth"
+	"greenport/ent"
+	"greenport/ent/migrate"
 
-	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
-	"github.com/uptrace/bun/driver/sqliteshim"
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	_ "modernc.org/sqlite"
 )
 
-func Connect(dsn string) *bun.DB {
-	sqldb, err := sql.Open(sqliteshim.ShimName, dsn)
+// Connect opens the database and creates any missing tables.
+func Connect(dsn string) *ent.Client {
+	sqldb, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		log.Fatalf("failed to open sqlite db: %v", err)
 	}
 
 	sqldb.SetMaxOpenConns(1)
 
-	db := bun.NewDB(sqldb, sqlitedialect.New())
+	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, sqldb)))
 
-	if err := migrate(context.Background(), db); err != nil {
+	// no foreign key constraints: existing databases were created without them
+	if err := client.Schema.Create(context.Background(), migrate.WithForeignKeys(false)); err != nil {
 		log.Fatalf("failed to migrate db: %v", err)
 	}
 
-	return db
-}
-
-func migrate(ctx context.Context, db *bun.DB) error {
-	models := []any{
-		(*activity.Organizer)(nil),
-		(*activity.TargetGroup)(nil),
-		(*activity.SubTargetGroup)(nil),
-		(*activity.Theme)(nil),
-		(*activity.FormatType)(nil),
-		(*activity.DurationBucket)(nil),
-		(*activity.Activity)(nil),
-		(*auth.PageEditor)(nil),
-		(*auth.Session)(nil),
-	}
-
-	for _, model := range models {
-		if _, err := db.NewCreateTable().
-			Model(model).
-			IfNotExists().
-			Exec(ctx); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return client
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -13,8 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"greenport/ent"
+	"greenport/ent/organizer"
+	"greenport/ent/pageeditor"
+	"greenport/ent/session"
+
 	"github.com/gin-gonic/gin"
-	"github.com/uptrace/bun"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -25,26 +28,6 @@ const (
 	organizerKey = "auth.organizer"
 )
 
-// PageEditor can change the activities of one organizer.
-type PageEditor struct {
-	bun.BaseModel `bun:"table:page_editors,alias:pe"`
-
-	ID           int64     `bun:"id,pk,autoincrement"`
-	Email        string    `bun:"email,notnull,unique"`
-	PasswordHash string    `bun:"password_hash,notnull"`
-	OrganizerID  int64     `bun:"organizer_id,notnull"`
-	CreatedAt    time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp"`
-}
-
-// Session is a login. Only the hash of the token is stored.
-type Session struct {
-	bun.BaseModel `bun:"table:sessions,alias:s"`
-
-	TokenHash string    `bun:"token_hash,pk"`
-	EditorID  int64     `bun:"editor_id,notnull"`
-	ExpiresAt time.Time `bun:"expires_at,notnull"`
-}
-
 // OrganizerFrom returns the organizer of the editor behind the request, as set by Require.
 // Without one it is 0, which matches no organizer.
 func OrganizerFrom(c *gin.Context) int64 {
@@ -54,10 +37,10 @@ func OrganizerFrom(c *gin.Context) int64 {
 }
 
 type Auth struct {
-	db *bun.DB
+	db *ent.Client
 }
 
-func New(db *bun.DB) *Auth {
+func New(db *ent.Client) *Auth {
 	return &Auth{db: db}
 }
 
@@ -71,7 +54,7 @@ func (a *Auth) Require() gin.HandlerFunc {
 		}
 
 		orgID, err := a.editorOrganizer(c.Request.Context(), token)
-		if errors.Is(err, sql.ErrNoRows) {
+		if ent.IsNotFound(err) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
@@ -86,17 +69,16 @@ func (a *Auth) Require() gin.HandlerFunc {
 
 // editorOrganizer returns the organizer of the editor behind a live session. Sessions of deleted organizers do not count.
 func (a *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
-	var orgID int64
-	err := a.db.NewSelect().
-		TableExpr("sessions AS s").
-		ColumnExpr("pe.organizer_id").
-		Join("JOIN page_editors AS pe ON pe.id = s.editor_id").
-		Join("JOIN organizers AS o ON o.id = pe.organizer_id AND o.deleted_at IS NULL").
-		Where("s.token_hash = ?", hashToken(token)).
-		Where("s.expires_at > ?", time.Now().UTC()).
-		Limit(1).
-		Scan(ctx, &orgID)
-	return orgID, err
+	editor, err := a.db.PageEditor.Query().
+		Where(
+			pageeditor.HasSessionsWith(session.ID(hashToken(token)), session.ExpiresAtGT(time.Now().UTC())),
+			pageeditor.HasOrganizerWith(organizer.DeletedAtIsNil()),
+		).
+		Only(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return editor.OrganizerID, nil
 }
 
 // dummyHash keeps a login for an unknown email as slow as one for a known email.
@@ -115,9 +97,8 @@ func (a *Auth) Login(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
-	var ed PageEditor
-	err := a.db.NewSelect().Model(&ed).Where("email = ?", normalizeEmail(in.Email)).Scan(ctx)
-	if errors.Is(err, sql.ErrNoRows) {
+	ed, err := a.db.PageEditor.Query().Where(pageeditor.Email(normalizeEmail(in.Email))).Only(ctx)
+	if ent.IsNotFound(err) {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 		return
@@ -140,11 +121,11 @@ func (a *Auth) Login(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
 		return
 	}
-	_, err = a.db.NewInsert().Model(&Session{
-		TokenHash: hashToken(token),
-		EditorID:  ed.ID,
-		ExpiresAt: time.Now().UTC().Add(ttl),
-	}).Exec(ctx)
+	err = a.db.Session.Create().
+		SetID(hashToken(token)).
+		SetEditorID(ed.ID).
+		SetExpiresAt(time.Now().UTC().Add(ttl)).
+		Exec(ctx)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
 		return
@@ -154,7 +135,7 @@ func (a *Auth) Login(c *gin.Context) {
 }
 
 // CreateEditor adds a page editor for an existing, live organizer.
-func CreateEditor(ctx context.Context, db *bun.DB, email, password string, organizerID int64) error {
+func CreateEditor(ctx context.Context, db *ent.Client, email, password string, organizerID int64) error {
 	email = normalizeEmail(email)
 	if _, err := mail.ParseAddress(email); err != nil {
 		return errors.New("invalid email address")
@@ -163,11 +144,11 @@ func CreateEditor(ctx context.Context, db *bun.DB, email, password string, organ
 		return errors.New("password must be at least 8 characters")
 	}
 
-	n, err := db.NewSelect().TableExpr("organizers").Where("id = ?", organizerID).Where("deleted_at IS NULL").Count(ctx)
+	found, err := db.Organizer.Query().Where(organizer.ID(organizerID), organizer.DeletedAtIsNil()).Exist(ctx)
 	if err != nil {
 		return err
 	}
-	if n == 0 {
+	if !found {
 		return errors.New("organizer not found")
 	}
 
@@ -175,12 +156,11 @@ func CreateEditor(ctx context.Context, db *bun.DB, email, password string, organ
 	if err != nil {
 		return err
 	}
-	_, err = db.NewInsert().Model(&PageEditor{
-		Email:        email,
-		PasswordHash: string(hash),
-		OrganizerID:  organizerID,
-	}).Exec(ctx)
-	return err
+	return db.PageEditor.Create().
+		SetEmail(email).
+		SetPasswordHash(string(hash)).
+		SetOrganizerID(organizerID).
+		Exec(ctx)
 }
 
 func normalizeEmail(s string) string {
