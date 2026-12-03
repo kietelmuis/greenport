@@ -28,11 +28,10 @@ const (
 	organizerKey = "auth.organizer"
 )
 
-// OrganizerFrom returns the organizer of the editor behind the request, as set by Require.
-// Without one it is 0, which matches no organizer.
 func OrganizerFrom(c *gin.Context) int64 {
 	id, _ := c.Get(organizerKey)
 	orgID, _ := id.(int64)
+
 	return orgID
 }
 
@@ -44,30 +43,34 @@ func New(db *ent.Client) *Auth {
 	return &Auth{db: db}
 }
 
-// Require accepts "Authorization: Bearer <token>" with the token of a live page editor session.
 func (a *Auth) Require() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
+
 		if !ok || token == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+
 			return
 		}
 
 		orgID, err := a.editorOrganizer(c.Request.Context(), token)
 		if ent.IsNotFound(err) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+
 			return
 		}
+
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "failed to check login"})
+
 			return
 		}
+
 		c.Set(organizerKey, orgID)
 		c.Next()
 	}
 }
 
-// editorOrganizer returns the organizer of the editor behind a live session. Sessions of deleted organizers do not count.
 func (a *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
 	editor, err := a.db.PageEditor.Query().
 		Where(
@@ -78,21 +81,22 @@ func (a *Auth) editorOrganizer(ctx context.Context, token string) (int64, error)
 	if err != nil {
 		return 0, err
 	}
+
 	return editor.OrganizerID, nil
 }
 
-// dummyHash keeps a login for an unknown email as slow as one for a known email.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unused"), bcrypt.DefaultCost)
 
-// Login handles POST /api/login with {"email", "password", "remember"} and returns {"token"}.
 func (a *Auth) Login(c *gin.Context) {
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Remember bool   `json:"remember"`
 	}
+
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+
 		return
 	}
 
@@ -101,26 +105,35 @@ func (a *Auth) Login(c *gin.Context) {
 	if ent.IsNotFound(err) {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+
 		return
 	}
+
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+
 		return
 	}
+
 	if bcrypt.CompareHashAndPassword([]byte(ed.PasswordHash), []byte(in.Password)) != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+
 		return
 	}
 
 	ttl := shortSession
+
 	if in.Remember {
 		ttl = longSession
 	}
+
 	token, err := newToken()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+
 		return
 	}
+
 	err = a.db.Session.Create().
 		SetID(hashToken(token)).
 		SetEditorID(ed.ID).
@@ -128,18 +141,19 @@ func (a *Auth) Login(c *gin.Context) {
 		Exec(ctx)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"token": token})
 }
 
-// CreateEditor adds a page editor for an existing, live organizer.
 func CreateEditor(ctx context.Context, db *ent.Client, email, password string, organizerID int64) error {
 	email = normalizeEmail(email)
 	if _, err := mail.ParseAddress(email); err != nil {
 		return errors.New("invalid email address")
 	}
+
 	if len(password) < minPassword {
 		return errors.New("password must be at least 8 characters")
 	}
@@ -148,6 +162,7 @@ func CreateEditor(ctx context.Context, db *ent.Client, email, password string, o
 	if err != nil {
 		return err
 	}
+
 	if !found {
 		return errors.New("organizer not found")
 	}
@@ -156,6 +171,7 @@ func CreateEditor(ctx context.Context, db *ent.Client, email, password string, o
 	if err != nil {
 		return err
 	}
+
 	return db.PageEditor.Create().
 		SetEmail(email).
 		SetPasswordHash(string(hash)).
@@ -172,10 +188,12 @@ func newToken() (string, error) {
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
+
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
+
 	return hex.EncodeToString(sum[:])
 }

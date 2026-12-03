@@ -10,6 +10,7 @@ toggle.addEventListener("click", toggleMenu);
 for (const a of document.querySelectorAll('.skip-link, .nav__menu a[href^="#"]')) {
 	a.addEventListener("click", (e) => {
 		e.preventDefault();
+
 		if (a.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
 		document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" });
 	});

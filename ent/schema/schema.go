@@ -1,4 +1,3 @@
-// Package schema defines the database tables; run `go generate ./ent` after changing it.
 package schema
 
 import (
@@ -11,7 +10,6 @@ import (
 	"entgo.io/ent/schema/field"
 )
 
-// hideEdges keeps ent's "edges" object out of JSON; the API lays out relations itself.
 func hideEdges() []schema.Annotation {
 	return []schema.Annotation{edge.Annotation{StructTag: `json:"-"`}}
 }
@@ -20,7 +18,6 @@ func id() ent.Field { return field.Int64("id") }
 
 func optionalString(name string) ent.Field { return field.String(name).Optional().Nillable() }
 
-// timestamp is filled by the database too, so that plain SQL inserts (test.sql) work.
 func timestamp(name string) ent.Field {
 	return field.Time(name).Default(now).Annotations(entsql.Default("CURRENT_TIMESTAMP"))
 }
@@ -29,19 +26,18 @@ func now() time.Time { return time.Now().UTC() }
 
 func deletedAt() ent.Field { return field.Time("deleted_at").Optional().Nillable() }
 
-// hasMany is the "many" side of a lookup relation.
 func hasMany(name string, t any) []ent.Edge { return []ent.Edge{edge.To(name, t)} }
 
-// belongsTo is the "one" side, stored in the given foreign key field.
 func belongsTo(name string, t any, ref, column string, required bool) ent.Edge {
 	e := edge.From(name, t).Ref(ref).Field(column).Unique()
+
 	if required {
 		e.Required()
 	}
+
 	return e
 }
 
-// Organizer is an institute, school, company, or program.
 type Organizer struct{ ent.Schema }
 
 func (Organizer) Annotations() []schema.Annotation { return hideEdges() }
@@ -61,7 +57,6 @@ func (Organizer) Edges() []ent.Edge {
 	return []ent.Edge{edge.To("activities", Activity.Type), edge.To("editors", PageEditor.Type)}
 }
 
-// TargetGroup is the primary educational level (CSV: Doelgroep).
 type TargetGroup struct{ ent.Schema }
 
 func (TargetGroup) Annotations() []schema.Annotation { return hideEdges() }
@@ -70,7 +65,6 @@ func (TargetGroup) Edges() []ent.Edge {
 	return []ent.Edge{edge.To("activities", Activity.Type), edge.To("sub_target_groups", SubTargetGroup.Type)}
 }
 
-// SubTargetGroup is a specific track or age bracket (CSV: subdoelgroep).
 type SubTargetGroup struct{ ent.Schema }
 
 func (SubTargetGroup) Annotations() []schema.Annotation { return hideEdges() }
@@ -86,21 +80,18 @@ func (SubTargetGroup) Edges() []ent.Edge {
 	}
 }
 
-// Theme is the subject domain (CSV: Thema).
 type Theme struct{ ent.Schema }
 
 func (Theme) Annotations() []schema.Annotation { return hideEdges() }
 func (Theme) Fields() []ent.Field              { return []ent.Field{id(), field.String("name").Unique()} }
 func (Theme) Edges() []ent.Edge                { return hasMany("activities", Activity.Type) }
 
-// FormatType is the delivery method (CSV: toepassing).
 type FormatType struct{ ent.Schema }
 
 func (FormatType) Annotations() []schema.Annotation { return hideEdges() }
 func (FormatType) Fields() []ent.Field              { return []ent.Field{id(), field.String("name").Unique()} }
 func (FormatType) Edges() []ent.Edge                { return hasMany("activities", Activity.Type) }
 
-// DurationBucket is a standardized time bracket (CSV: duur).
 type DurationBucket struct{ ent.Schema }
 
 func (DurationBucket) Annotations() []schema.Annotation { return hideEdges() }
@@ -116,7 +107,6 @@ func (DurationBucket) Fields() []ent.Field {
 
 func (DurationBucket) Edges() []ent.Edge { return hasMany("activities", Activity.Type) }
 
-// Activity is a menu card entry from the inventory.
 type Activity struct{ ent.Schema }
 
 func (Activity) Annotations() []schema.Annotation { return hideEdges() }
@@ -131,7 +121,6 @@ func (Activity) Fields() []ent.Field {
 		field.Text("prerequisites").Optional().Nillable(),
 		field.String("language_code").Default("nl"),
 		optionalString("url"),
-		// public contact person at the organization (nil when private)
 		optionalString("contact_person"),
 		optionalString("contact_email"),
 		field.Int64("organizer_id").Optional().Nillable(),
@@ -157,7 +146,6 @@ func (Activity) Edges() []ent.Edge {
 	}
 }
 
-// PageEditor can change the activities of one organizer.
 type PageEditor struct{ ent.Schema }
 
 func (PageEditor) Annotations() []schema.Annotation { return hideEdges() }
@@ -179,7 +167,6 @@ func (PageEditor) Edges() []ent.Edge {
 	}
 }
 
-// Session is a login. Only the hash of the token is stored.
 type Session struct{ ent.Schema }
 
 func (Session) Annotations() []schema.Annotation { return hideEdges() }

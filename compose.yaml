@@ -6,7 +6,6 @@ services:
         volumes:
             - greenport-data:/data
         environment:
-            # loads test.sql and dummy.sql into the database on start; set to false for a real deployment
             SEED_TEST_DATA: "true"
         restart: unless-stopped
 
