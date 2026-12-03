@@ -1,7 +1,6 @@
 package activity
 
 import (
-	"database/sql"
 	"errors"
 	"net/http"
 	"net/mail"
@@ -10,15 +9,16 @@ import (
 	"strings"
 
 	"greenport/auth"
+	"greenport/ent"
 
 	"github.com/gin-gonic/gin"
 )
 
 type Handler struct {
-	repo Repository
+	repo *Repository
 }
 
-func NewHandler(repo Repository) *Handler {
+func NewHandler(repo *Repository) *Handler {
 	return &Handler{repo: repo}
 }
 
@@ -91,7 +91,7 @@ func (h *Handler) Get(c *gin.Context) {
 
 	act, err := h.repo.GetByID(c.Request.Context(), id)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if ent.IsNotFound(err) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
 			return
 		}
@@ -110,11 +110,12 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	var in ActivityInput
+	var in ent.Activity
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
+	in.ID = id // the path wins over any id in the body
 	in.Title = strings.TrimSpace(in.Title)
 	in.Description = strings.TrimSpace(in.Description)
 	if in.Title == "" || in.Description == "" || in.TargetGroupID == 0 || in.ThemeID == 0 || in.FormatTypeID == 0 {
@@ -143,9 +144,9 @@ func (h *Handler) Update(c *gin.Context) {
 	organizerID := auth.OrganizerFrom(c)
 	in.OrganizerID = &organizerID
 
-	act, err := h.repo.Update(c.Request.Context(), id, in, organizerID)
+	act, err := h.repo.Update(c.Request.Context(), &in, organizerID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if ent.IsNotFound(err) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
 			return
 		}
@@ -183,7 +184,7 @@ func (h *Handler) Related(c *gin.Context) {
 
 	act, err := h.repo.GetByID(c.Request.Context(), id)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if ent.IsNotFound(err) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
 			return
 		}
