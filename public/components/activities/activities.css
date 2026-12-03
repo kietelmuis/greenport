@@ -1,11 +1,8 @@
-/* Activity browser — Greenchain NH huisstijl: flat colours, gradients only in logo/icon */
-
 :root {
 	--gc-dark: #002300;
 	--gc-white: #fefffa;
-	/* iOS-style motion curves */
-	--ease-ios: cubic-bezier(.32, .72, 0, 1);       /* sheet / push: fast start, long soft landing */
-	--ease-spring: cubic-bezier(.34, 1.45, .64, 1); /* slight overshoot, for press-release */
+	--ease-ios: cubic-bezier(.32, .72, 0, 1);
+	--ease-spring: cubic-bezier(.34, 1.45, .64, 1);
 }
 
 body {
@@ -17,17 +14,14 @@ body {
 	background: var(--gc-white);
 }
 
-/* same box as the navbar: .row width/breakpoints, 86.25rem cap, .column padding */
 .browser {
 	box-sizing: border-box;
 	width: 95%;
 	max-width: var(--container-max);
 	margin: 0 auto;
-	/* clear the fixed navbar */
 	padding: 200px .625rem var(--xl);
 }
 
-/* navbar .column padding grows from 40em */
 @media (min-width: 40em) {
 	.browser { padding-left: 1.09375rem; padding-right: 1.09375rem; }
 }
@@ -75,10 +69,6 @@ body {
 @media (max-width: 63.99875em) {
 	.browser__layout { grid-template-columns: 1fr; }
 }
-
-/* ---------- filter panel ----------
-   Huisstijl: dark-green (#002300) panel, white type, green (#3CCC2A) accent,
-   bold headings, and the circle motif from the handbook as a faint corner pattern. */
 
 .filters {
 	position: sticky;
@@ -185,8 +175,6 @@ body {
 }
 
 .chip small { opacity: .6; margin-left: .3em; }
-
-/* ---------- results ---------- */
 
 .results__bar {
 	display: flex;
@@ -296,8 +284,6 @@ body {
 	background: var(--color-light);
 	border-radius: var(--radius);
 }
-
-/* ---------- detail page ---------- */
 
 .card { text-decoration: none; }
 
@@ -430,7 +416,6 @@ body {
 
 .detail__main .contact { padding-left: 0; }
 
-/* contact and website side by side, wrapping on narrow screens */
 .detail__info { display: flex; flex-wrap: wrap; column-gap: var(--s); }
 
 @media (max-width: 87.49875em) { .detail__side { top: 120px; } }
@@ -460,13 +445,10 @@ body {
 .card:active { transform: scale(.985); transition-duration: .12s; }
 .filters__reset:active { transform: scale(.96); transition-duration: .12s; }
 
-/* ---------- motion ---------- */
-
 @keyframes rise {
 	from { opacity: 0; transform: translateY(18px) scale(.985); }
 }
 
-/* new cards glide in, lightly staggered (capped at 10 steps) */
 .card.enter { animation: rise .6s var(--ease-ios) both; animation-delay: calc(var(--i, 0) * 40ms); }
 
 .detail.animate .detail__hero { animation: rise .6s var(--ease-ios) both; }
@@ -474,7 +456,6 @@ body {
 .detail.animate .detail__side { animation: rise .6s var(--ease-ios) .12s both; }
 .detail.animate .edit__main { animation: rise .6s var(--ease-ios) .06s both; }
 
-/* list <-> detail: iOS push / pop. Navbar keeps its own layer so it doesn't fade. */
 .nav { view-transition-name: site-nav; }
 
 @keyframes vt-in  { from { opacity: 0; transform: translateX(var(--vt-shift)); } }
@@ -492,8 +473,6 @@ body {
 
 .results { scroll-margin-top: 190px; }
 @media (max-width: 87.49875em) { .results { scroll-margin-top: 120px; } }
-
-/* ---------- pagination ---------- */
 
 .pager {
 	display: flex;
@@ -535,8 +514,6 @@ body {
 
 .pager__gap { min-width: 1.5rem; text-align: center; color: var(--color-placeholder); }
 
-/* ---------- edit form ---------- */
-
 .edit__main,
 .edit__card {
 	display: grid;
@@ -557,11 +534,10 @@ body {
 	justify-content: flex-end;
 	gap: var(--s);
 	margin-top: var(--m);
-	/* stays pinned to the bottom of the viewport while scrolling the form */
 	position: sticky;
 	bottom: var(--m);
 	z-index: 10;
-	pointer-events: none; /* let clicks through the empty strip to the fields behind */
+	pointer-events: none;
 }
 .edit__footer > * { pointer-events: auto; }
 
@@ -572,7 +548,6 @@ body {
 	background: var(--gc-white);
 	box-shadow: 0 6px 18px -8px rgb(0 35 0 / .35);
 }
-
 
 .edit__submit {
 	display: inline-flex;
@@ -675,16 +650,6 @@ body {
 }
 
 .dd { position: relative; }
-
-.form__field .dd__native {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	border: 0;
-	opacity: 0;
-	pointer-events: none;
-}
 
 .dd__button {
 	box-sizing: border-box;
@@ -823,8 +788,6 @@ body {
 @media (max-width: 47.99875em) {
 	.edit__pair { grid-template-columns: 1fr; }
 }
-
-/* ---------- login ---------- */
 
 .login {
 	min-height: calc(100vh - 200px - var(--xl));

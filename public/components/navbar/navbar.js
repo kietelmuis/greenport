@@ -1,50 +1,20 @@
-const css = document.createElement("link");
-css.rel = "stylesheet";
-css.href = new URL("./navbar.css", import.meta.url);
-document.head.append(css);
+const toggle = document.querySelector(".nav__button");
 
-const template = await fetch(new URL("./navbar.html", import.meta.url)).then((r) => r.text());
-
-function init() {
-	var s = function () {
-			return jQuery;
-		},
-		i = jQuery;
-
-	function e(t) {
-		"true" === s()(t).attr("aria-expanded")
-			? s()(t).attr("aria-expanded", "false")
-			: s()(t).attr("aria-expanded", "true");
-	}
-
-	s()(".nav__button").on("click", function (t) {
-		t.preventDefault(), s()("body").toggleClass("menu-open"), e(this);
-	}),
-		s()('.nav__menu a[href^="#"]').on("click", function (t) {
-			var e;
-			s()(window).width() < 1400 &&
-				(s()("body").toggleClass("menu-open"), (e = s()(s()(this).attr("href"))).length) &&
-				s()("html, body").animate({ scrollTop: +e.offset().top }, 600);
-		}),
-		s()('a[href^="#"]').on("click", function (t) {
-			t.preventDefault();
-			t = s()(s()(this).attr("href"));
-			t.length && s()("html, body").animate({ scrollTop: +t.offset().top }, 600);
-		});
-
-	i(window).on("scroll", function () {
-		0 < i(window).scrollTop() ? i("body").addClass("scrolled") : i("body").removeClass("scrolled");
-	}),
-		0 < i(window).scrollTop() ? i("body").addClass("scrolled") : i("body").removeClass("scrolled");
+function toggleMenu() {
+	const open = document.body.classList.toggle("menu-open");
+	toggle.setAttribute("aria-expanded", String(open));
 }
 
-class GreenchainNavbar extends HTMLElement {
-	connectedCallback() {
-		const t = document.createElement("template");
-		t.innerHTML = template;
-		this.replaceWith(t.content);
-		init();
-	}
+toggle.addEventListener("click", toggleMenu);
+
+for (const a of document.querySelectorAll('.skip-link, .nav__menu a[href^="#"]')) {
+	a.addEventListener("click", (e) => {
+		e.preventDefault();
+		if (a.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
+		document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" });
+	});
 }
 
-customElements.define("greenchain-navbar", GreenchainNavbar);
+const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 0);
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
