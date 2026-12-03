@@ -11,12 +11,11 @@ import (
 	"strings"
 
 	"greenport/auth"
-
-	"github.com/uptrace/bun"
+	"greenport/ent"
 )
 
 // addEditor implements `greenport add-editor <email> <organizer_id>`. The password is read from stdin.
-func addEditor(ctx context.Context, database *bun.DB, args []string) error {
+func addEditor(ctx context.Context, database *ent.Client, args []string) error {
 	if len(args) != 2 {
 		return errors.New("usage: greenport add-editor <email> <organizer_id>  (password is read from stdin)")
 	}
