@@ -13,7 +13,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// Connect opens the database and creates any missing tables.
 func Connect(dsn string) *ent.Client {
 	sqldb, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -24,7 +23,6 @@ func Connect(dsn string) *ent.Client {
 
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, sqldb)))
 
-	// no foreign key constraints: existing databases were created without them
 	if err := client.Schema.Create(context.Background(), migrate.WithForeignKeys(false)); err != nil {
 		log.Fatalf("failed to migrate db: %v", err)
 	}

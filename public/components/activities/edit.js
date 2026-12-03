@@ -17,16 +17,19 @@ function Select({ name, label, items, current, required }) {
 		setOpen(false);
 		button.current.focus();
 	};
+
 	const pick = (v) => {
 		setValue(v);
 		close();
 	};
+
 	const onButtonKey = (e) => {
 		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 			e.preventDefault();
 			setOpen(true);
 		}
 	};
+
 	const onOptionKey = (e, v) => {
 		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 			e.preventDefault();
@@ -104,6 +107,7 @@ export function Edit({ a, opts }) {
 		e.preventDefault();
 		setError("");
 		const form = e.currentTarget;
+
 		try {
 			const request = save(form, a.id);
 			setBusy(true);
@@ -114,6 +118,7 @@ export function Edit({ a, opts }) {
 			setBusy(false);
 		}
 	};
+
 	const select = (name, label, items, required) => html`<${Select} name=${name} label=${label} items=${items} current=${a[name]} required=${required} />`;
 
 	return html`

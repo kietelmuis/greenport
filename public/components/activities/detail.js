@@ -6,6 +6,7 @@ const Section = ({ title, text }) => text && html`<section class="detail__sectio
 
 function Location({ name }) {
 	const q = encodeURIComponent(name);
+
 	return html`
 		<section class="location">
 			<h3>Locatie</h3>
@@ -20,6 +21,7 @@ const ContactLink = ({ href, text, ...props }) => html`
 
 function Contact({ a }) {
 	const name = a.contact_person ?? (a.contact_email ? (a.organizer?.name ?? "Contact") : null);
+
 	return html`
 		<aside class="contact">
 			<h3>Contactpersoon</h3>
@@ -41,6 +43,7 @@ const Website = ({ url }) => html`
 function Related({ id }) {
 	const [list, setList] = useState(null);
 	useEffect(() => void getRelated(id).then(setList), [id]);
+
 	return (
 		list &&
 		html`
@@ -58,6 +61,7 @@ function Related({ id }) {
 export function Detail({ a }) {
 	const facts = [a.duration_bucket?.label, a.language_code?.toUpperCase()].filter(Boolean);
 	const url = safeUrl(a.url);
+
 	return html`
 		<header class="detail__hero">
 			<${BackLink} href="#/">Alle activiteiten<//>

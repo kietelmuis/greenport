@@ -17,6 +17,7 @@ function useSubmit(action) {
 		setError("");
 		const data = new FormData(e.currentTarget);
 		setBusy(true);
+
 		try {
 			await action(data);
 		} catch (err) {
@@ -25,6 +26,7 @@ function useSubmit(action) {
 			setBusy(false);
 		}
 	};
+
 	return { error, busy, onSubmit };
 }
 
@@ -47,6 +49,7 @@ function PasswordField() {
 		setShow(!show);
 		input.current.focus();
 	};
+
 	return html`
 		<div class="form__field">
 			<label for="login-password">Wachtwoord</label>
@@ -63,9 +66,11 @@ export function Signin() {
 	const { error, busy, onSubmit } = useSubmit(async (fd) => {
 		const remember = fd.has("remember");
 		const { token } = await post("login", { email: fd.get("email"), password: fd.get("password"), remember });
+
 		if (token) saveToken(token, remember);
 		location.hash = "#/";
 	});
+
 	return html`
 		<${Shell} title="Inloggen" intro="Log in met je account om verder te gaan.">
 			<form class="login__form" onSubmit=${onSubmit}>
@@ -87,7 +92,9 @@ export function Forgot() {
 		await post("password-reset", { email: fd.get("email") });
 		setSent(true);
 	});
+
 	const back = html`<a class="login__link login__back" href="#/inloggen">Terug naar inloggen</a>`;
+
 	return html`
 		<${Shell} title="Wachtwoord vergeten" intro="Vul je e-mailadres in en we sturen je een link om een nieuw wachtwoord in te stellen.">
 			<form class="login__form" onSubmit=${onSubmit}>

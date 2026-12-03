@@ -13,6 +13,7 @@ import (
 
 func main() {
 	dbPath := os.Getenv("GREENPORT_DB")
+
 	if dbPath == "" {
 		dbPath = "greenport.db"
 	}
@@ -24,7 +25,9 @@ func main() {
 		if err := addEditor(context.Background(), database, os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}
+
 		log.Println("page editor added")
+
 		return
 	}
 

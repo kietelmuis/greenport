@@ -20,6 +20,7 @@ export const Icon = ({ cls, name }) => html`
 
 export function Tags({ a, extra = [] }) {
 	const names = [a.target_group?.name, a.sub_target_group?.name, a.theme?.name, a.format_type?.name].filter(Boolean);
+
 	return html`
 		<div class="tags">
 			${names.map((t, i) => html`<span class=${i === 0 ? "tag tag--accent" : "tag"}>${t}</span>`)}
@@ -50,6 +51,7 @@ export function safeUrl(u) {
 	if (!u) return null;
 	try {
 		const p = new URL(u, location.href);
+
 		return p.protocol === "http:" || p.protocol === "https:" ? p.href : null;
 	} catch {
 		return null;

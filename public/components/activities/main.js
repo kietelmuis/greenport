@@ -28,16 +28,21 @@ async function route() {
 	const hash = location.hash;
 	const m = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
 	const editing = !!m?.[2];
+
 	if (editing && !getToken()) {
 		location.hash = "#/inloggen";
+
 		return;
 	}
+
 	const act = m && (await getActivity(Number(m[1])));
 	const opts = editing && act ? await api("activities/facets").catch(() => null) : null;
+
 	if (hash !== location.hash) return;
 
 	const Auth = AUTH[hash];
 	let view = null;
+
 	if (Auth) view = html`<${Auth} />`;
 	else if (editing && act) view = html`<${Edit} a=${act} opts=${opts} />`;
 	else if (act) view = html`<${Detail} a=${act} />`;
@@ -45,6 +50,7 @@ async function route() {
 
 	const wasList = onList;
 	onList = !view;
+
 	if (onList && !wasList) visit++;
 	const useVT = animate && !!document.startViewTransition && !prefersReducedMotion() && wasList !== onList;
 

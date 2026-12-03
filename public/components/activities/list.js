@@ -14,7 +14,9 @@ const EMPTY = { search: "", picked: [], page: 1 };
 
 function toParams({ search, picked }) {
 	const p = new URLSearchParams(picked);
+
 	if (search) p.set("search", search);
+
 	return p;
 }
 
@@ -23,8 +25,10 @@ const MAX_SLOTS = 10;
 function pageSlots(current, pages) {
 	if (pages <= MAX_SLOTS) return Array.from({ length: pages }, (_, i) => i + 1);
 	const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
 	if (current <= MAX_SLOTS - 4) return [...range(1, MAX_SLOTS - 2), "…", pages];
 	if (current > pages - (MAX_SLOTS - 4)) return [1, "…", ...range(pages - (MAX_SLOTS - 3), pages)];
+
 	return [1, "…", ...range(current - 2, current + 2), "…", pages];
 }
 
@@ -73,8 +77,10 @@ export function List({ hidden, visit }) {
 
 	useEffect(() => {
 		const search = text.trim();
+
 		if (search === query.search) return;
 		const timer = setTimeout(() => setQuery((q) => ({ ...q, search, page: 1 })), 250);
+
 		return () => clearTimeout(timer);
 	}, [text, query.search]);
 
@@ -91,6 +97,7 @@ export function List({ hidden, visit }) {
 				setData((old) => {
 					const seen = new Set(old?.items.map((a) => a.id));
 					const fresh = list.items.filter((a) => !seen.has(a.id)).map((a) => a.id);
+
 					return { ...list, page: query.page, facets, fresh };
 				});
 			})
@@ -107,6 +114,7 @@ export function List({ hidden, visit }) {
 	const toggle = (key, id) =>
 		setQuery((q) => {
 			const rest = q.picked.filter(([k, v]) => k !== key || v !== id);
+
 			return { ...q, page: 1, picked: rest.length < q.picked.length ? rest : [...rest, [key, id]] };
 		});
 
@@ -121,6 +129,7 @@ export function List({ hidden, visit }) {
 	};
 
 	let count = "";
+
 	if (data) {
 		const from = data.total ? (data.page - 1) * PAGE + 1 : 0;
 		count = `${from}–${data.total ? from + data.items.length - 1 : 0} van ${data.total} activiteiten`;

@@ -1,4 +1,3 @@
--- 1. Lookup tables
 INSERT INTO target_groups (name) VALUES
   ('MBO'),
   ('basisschool')
@@ -36,7 +35,6 @@ INSERT INTO organizers (name) VALUES
   ('Fieldlab Bol')
 ON CONFLICT (name) DO NOTHING;
 
--- 2. Eerste 5 activiteiten in het Nederlands
 INSERT INTO activities (
   card_code,
   title,
@@ -129,7 +127,6 @@ INSERT INTO activities (
 )
 ON CONFLICT (card_code) DO NOTHING;
 
--- 3. Standaard pagina-editor (organisatie Vonk), wachtwoord: wachtwoord
 INSERT INTO page_editors (email, password_hash, organizer_id) VALUES
   ('editor@example.test', '$2b$10$dRPgDvCX6qU.IN9oqQDVi.AWjVDyVgncMG6HA77zWqW.GNy.Hhyzm', (SELECT id FROM organizers WHERE name = 'Vonk'))
 ON CONFLICT (email) DO NOTHING;
