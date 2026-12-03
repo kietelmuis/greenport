@@ -17,7 +17,7 @@ func main() {
 		dbPath = "greenport.db"
 	}
 
-	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)")
+	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)&_time_format=sqlite")
 	defer database.Close()
 
 	if len(os.Args) > 1 && os.Args[1] == "add-editor" {
