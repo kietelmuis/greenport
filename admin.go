@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
+	"gorm.io/gorm"
 	"greenport/auth"
-	"greenport/ent"
 )
 
-func addEditor(ctx context.Context, database *ent.Client, args []string) error {
+func addEditor(ctx context.Context, database *gorm.DB, args []string) error {
 	if len(args) != 2 {
 		return errors.New("usage: greenport add-editor <email> <organizer_id>  (password is read from stdin)")
 	}
