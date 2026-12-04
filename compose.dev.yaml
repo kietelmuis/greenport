@@ -1,0 +1,11 @@
+# Test setup without a volume: every update starts with a freshly seeded database.
+name: greenport-dev
+
+services:
+    greenport:
+        build: .
+        ports:
+            - "8082:8080"
+        environment:
+            SEED_TEST_DATA: "true"
+        restart: unless-stopped
