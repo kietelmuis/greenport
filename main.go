@@ -19,7 +19,6 @@ func main() {
 	}
 
 	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)&_time_format=sqlite")
-	defer database.Close()
 
 	if len(os.Args) > 1 && os.Args[1] == "add-editor" {
 		if err := addEditor(context.Background(), database, os.Args[2:]); err != nil {
@@ -31,30 +30,29 @@ func main() {
 		return
 	}
 
-	repo := activity.NewRepository(database)
-	handler := activity.NewHandler(repo)
-	authn := auth.New(database)
+	activities := activity.NewHandler(database)
+	authenticator := auth.New(database)
 
-	r := gin.Default()
-	_ = r.SetTrustedProxies(nil)
+	router := gin.Default()
+	_ = router.SetTrustedProxies(nil)
 
-	api := r.Group("/api")
+	api := router.Group("/api")
 	{
-		api.GET("/activities", handler.List)
-		api.GET("/activities/facets", handler.Facets)
-		api.GET("/activities/:id", handler.Get)
-		api.GET("/activities/:id/related", handler.Related)
-		api.POST("/login", authn.Login)
-		api.PUT("/activities/:id", authn.Require(), handler.Update)
+		api.GET("/activities", activities.List)
+		api.GET("/activities/filters", activities.Filters)
+		api.GET("/activities/:id", activities.Get)
+		api.GET("/activities/:id/related", activities.Related)
+		api.POST("/login", authenticator.Login)
+		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 
-	r.StaticFile("/", "./public/index.html")
-	r.Static("/css", "./public/css")
-	r.Static("/components", "./public/components")
-	r.Static("/img", "./public/img")
+	router.StaticFile("/", "./public/index.html")
+	router.Static("/css", "./public/css")
+	router.Static("/components", "./public/components")
+	router.Static("/img", "./public/img")
 
 	log.Println("Server running on http://localhost:8080")
-	if err := r.Run(); err != nil {
+	if err := router.Run(); err != nil {
 		log.Fatal(err)
 	}
 }

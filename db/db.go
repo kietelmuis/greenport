@@ -1,31 +1,42 @@
 package db
 
 import (
-	"context"
-	"database/sql"
 	"log"
+	"time"
 
-	"greenport/ent"
-	"greenport/ent/migrate"
-
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 	_ "modernc.org/sqlite"
 )
 
-func Connect(dsn string) *ent.Client {
-	sqldb, err := sql.Open("sqlite", dsn)
+func Connect(dataSource string) *gorm.DB {
+	database, err := gorm.Open(sqlite.New(sqlite.Config{DriverName: "sqlite", DSN: dataSource}), &gorm.Config{
+		Logger:                                   logger.Default.LogMode(logger.Silent),
+		NowFunc:                                  func() time.Time { return time.Now().UTC() },
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
 	if err != nil {
 		log.Fatalf("failed to open sqlite db: %v", err)
 	}
 
-	sqldb.SetMaxOpenConns(1)
-
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, sqldb)))
-
-	if err := client.Schema.Create(context.Background(), migrate.WithForeignKeys(false)); err != nil {
-		log.Fatalf("failed to migrate db: %v", err)
+	connection, err := database.DB()
+	if err != nil {
+		log.Fatalf("failed to open sqlite db: %v", err)
 	}
 
-	return client
+	connection.SetMaxOpenConns(1)
+
+	// In one transaction, so the seed script never sees a half-created schema.
+	err = database.Transaction(func(transaction *gorm.DB) error {
+		return transaction.AutoMigrate(
+			&Organizer{}, &TargetGroup{}, &SubTargetGroup{}, &Theme{}, &FormatType{},
+			&DurationBucket{}, &Activity{}, &PageEditor{}, &Session{},
+		)
+	})
+	if err != nil {
+		log.Fatalf("failed to set up db: %v", err)
+	}
+
+	return database
 }
