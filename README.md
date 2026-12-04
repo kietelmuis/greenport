@@ -12,4 +12,4 @@
 
 ## change the database schema
 
-Edit `ent/schema/schema.go`, then run `go generate ./ent` and commit the generated code.
+Edit the structs in `db/models.go`. The database is updated on startup. If that fails, delete `greenport.db` and start again.

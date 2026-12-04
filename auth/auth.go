@@ -12,13 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"greenport/ent"
-	"greenport/ent/organizer"
-	"greenport/ent/pageeditor"
-	"greenport/ent/session"
+	"greenport/db"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 const (
@@ -28,127 +26,125 @@ const (
 	organizerKey = "auth.organizer"
 )
 
-func OrganizerFrom(c *gin.Context) int64 {
-	id, _ := c.Get(organizerKey)
-	orgID, _ := id.(int64)
+func OrganizerFrom(ctx *gin.Context) int64 {
+	id, _ := ctx.Get(organizerKey)
+	organizerID, _ := id.(int64)
 
-	return orgID
+	return organizerID
 }
 
 type Auth struct {
-	db *ent.Client
+	db *gorm.DB
 }
 
-func New(db *ent.Client) *Auth {
-	return &Auth{db: db}
+func New(database *gorm.DB) *Auth {
+	return &Auth{db: database}
 }
 
-func (a *Auth) Require() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
+func (authenticator *Auth) Require() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		token, ok := strings.CutPrefix(ctx.GetHeader("Authorization"), "Bearer ")
 
 		if !ok || token == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 
 			return
 		}
 
-		orgID, err := a.editorOrganizer(c.Request.Context(), token)
-		if ent.IsNotFound(err) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		organizerID, err := authenticator.editorOrganizer(ctx.Request.Context(), token)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 
 			return
 		}
 
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "failed to check login"})
+			ctx.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "failed to check login"})
 
 			return
 		}
 
-		c.Set(organizerKey, orgID)
-		c.Next()
+		ctx.Set(organizerKey, organizerID)
+		ctx.Next()
 	}
 }
 
-func (a *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
-	editor, err := a.db.PageEditor.Query().
-		Where(
-			pageeditor.HasSessionsWith(session.ID(hashToken(token)), session.ExpiresAtGT(time.Now().UTC())),
-			pageeditor.HasOrganizerWith(organizer.DeletedAtIsNil()),
-		).
-		Only(ctx)
-	if err != nil {
-		return 0, err
-	}
+func (authenticator *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
+	var editor db.PageEditor
+	err := authenticator.db.WithContext(ctx).
+		Joins("JOIN sessions ON sessions.editor_id = page_editors.id").
+		Joins("JOIN organizers ON organizers.id = page_editors.organizer_id AND organizers.deleted_at IS NULL").
+		Where("sessions.token_hash = ? AND sessions.expires_at > ?", hashToken(token), time.Now().UTC()).
+		Take(&editor).Error
 
-	return editor.OrganizerID, nil
+	return editor.OrganizerID, err
 }
 
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unused"), bcrypt.DefaultCost)
 
-func (a *Auth) Login(c *gin.Context) {
-	var in struct {
+func (authenticator *Auth) Login(ctx *gin.Context) {
+	var input struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Remember bool   `json:"remember"`
 	}
 
-	if err := c.ShouldBindJSON(&in); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+	if err := ctx.ShouldBindJSON(&input); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 
 		return
 	}
 
-	ctx := c.Request.Context()
-	ed, err := a.db.PageEditor.Query().Where(pageeditor.Email(normalizeEmail(in.Email))).Only(ctx)
-	if ent.IsNotFound(err) {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(in.Password))
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+	requestContext := ctx.Request.Context()
+	var editor db.PageEditor
+	err := authenticator.db.WithContext(requestContext).Where("email = ?", normalizeEmail(input.Email)).Take(&editor).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(input.Password))
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 
 		return
 	}
 
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
 
 		return
 	}
 
-	if bcrypt.CompareHashAndPassword([]byte(ed.PasswordHash), []byte(in.Password)) != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+	if bcrypt.CompareHashAndPassword([]byte(editor.PasswordHash), []byte(input.Password)) != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 
 		return
 	}
 
-	ttl := shortSession
+	duration := shortSession
 
-	if in.Remember {
-		ttl = longSession
+	if input.Remember {
+		duration = longSession
 	}
 
 	token, err := newToken()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
 
 		return
 	}
 
-	err = a.db.Session.Create().
-		SetID(hashToken(token)).
-		SetEditorID(ed.ID).
-		SetExpiresAt(time.Now().UTC().Add(ttl)).
-		Exec(ctx)
+	err = authenticator.db.WithContext(requestContext).Create(&db.Session{
+		TokenHash: hashToken(token),
+		EditorID:  editor.ID,
+		ExpiresAt: time.Now().UTC().Add(duration),
+	}).Error
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
 
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"token": token})
+	ctx.JSON(http.StatusOK, gin.H{"token": token})
 }
 
-func CreateEditor(ctx context.Context, db *ent.Client, email, password string, organizerID int64) error {
+func CreateEditor(ctx context.Context, database *gorm.DB, email, password string, organizerID int64) error {
 	email = normalizeEmail(email)
 	if _, err := mail.ParseAddress(email); err != nil {
 		return errors.New("invalid email address")
@@ -158,13 +154,13 @@ func CreateEditor(ctx context.Context, db *ent.Client, email, password string, o
 		return errors.New("password must be at least 8 characters")
 	}
 
-	found, err := db.Organizer.Query().Where(organizer.ID(organizerID), organizer.DeletedAtIsNil()).Exist(ctx)
-	if err != nil {
-		return err
+	err := database.WithContext(ctx).Take(&db.Organizer{}, organizerID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return errors.New("organizer not found")
 	}
 
-	if !found {
-		return errors.New("organizer not found")
+	if err != nil {
+		return err
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -172,28 +168,28 @@ func CreateEditor(ctx context.Context, db *ent.Client, email, password string, o
 		return err
 	}
 
-	return db.PageEditor.Create().
-		SetEmail(email).
-		SetPasswordHash(string(hash)).
-		SetOrganizerID(organizerID).
-		Exec(ctx)
+	return database.WithContext(ctx).Create(&db.PageEditor{
+		Email:        email,
+		PasswordHash: string(hash),
+		OrganizerID:  organizerID,
+	}).Error
 }
 
-func normalizeEmail(s string) string {
-	return strings.ToLower(strings.TrimSpace(s))
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 func newToken() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
+	randomBytes := make([]byte, 32)
+	if _, err := rand.Read(randomBytes); err != nil {
 		return "", err
 	}
 
-	return base64.RawURLEncoding.EncodeToString(b), nil
+	return base64.RawURLEncoding.EncodeToString(randomBytes), nil
 }
 
 func hashToken(token string) string {
-	sum := sha256.Sum256([]byte(token))
+	hash := sha256.Sum256([]byte(token))
 
-	return hex.EncodeToString(sum[:])
+	return hex.EncodeToString(hash[:])
 }
