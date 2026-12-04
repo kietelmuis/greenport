@@ -11,34 +11,34 @@ export const ICONS = {
 	eyeOff: "M3 3l18 18 M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2 M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6 M9.9 9.9a3 3 0 0 0 4.2 4.2",
 };
 
-export const Icon = ({ cls, name }) => html`
-	<span class=${cls} aria-hidden="true">
+export const Icon = ({ className, name }) => html`
+	<span class=${className} aria-hidden="true">
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 			<path d=${ICONS[name]} />
 		</svg>
 	</span>`;
 
-export function Tags({ a, extra = [] }) {
-	const names = [a.target_group?.name, a.sub_target_group?.name, a.theme?.name, a.format_type?.name].filter(Boolean);
+export function Tags({ activity, extra = [] }) {
+	const names = [activity.target_group?.name, activity.sub_target_group?.name, activity.theme?.name, activity.format_type?.name].filter(Boolean);
 
 	return html`
 		<div class="tags">
-			${names.map((t, i) => html`<span class=${i === 0 ? "tag tag--accent" : "tag"}>${t}</span>`)}
-			${extra.map((t) => html`<span class="tag">${t}</span>`)}
+			${names.map((name, index) => html`<span class=${index === 0 ? "tag tag--accent" : "tag"}>${name}</span>`)}
+			${extra.map((label) => html`<span class="tag">${label}</span>`)}
 		</div>`;
 }
 
-export const Card = ({ a, enter }) => html`
-	<a class=${enter == null ? "card" : "card enter"} style=${enter == null ? null : `--i:${Math.min(enter, 10)}`} href=${`#/activiteit/${a.id}`}>
-		<h3>${a.title}</h3>
-		${a.organizer && html`<span class="card__org">${a.organizer.name}</span>`}
-		<${Tags} a=${a} />
-		<p>${a.description}</p>
-		<${Icon} cls="card__more" name="next" />
+export const Card = ({ activity, enterIndex }) => html`
+	<a class=${enterIndex == null ? "card" : "card enter"} style=${enterIndex == null ? null : `--i:${Math.min(enterIndex, 10)}`} href=${`#/activiteit/${activity.id}`}>
+		<h3>${activity.title}</h3>
+		${activity.organizer && html`<span class="card__org">${activity.organizer.name}</span>`}
+		<${Tags} activity=${activity} />
+		<p>${activity.description}</p>
+		<${Icon} className="card__more" name="next" />
 	</a>`;
 
 export const BackLink = ({ href, children }) => html`
-	<a class="detail__back" href=${href}><${Icon} cls="detail__back-icon" name="back" />${children}</a>`;
+	<a class="detail__back" href=${href}><${Icon} className="detail__back-icon" name="back" />${children}</a>`;
 
 export const Switch = ({ label, ...input }) => html`
 	<label class="switch">
@@ -47,12 +47,12 @@ export const Switch = ({ label, ...input }) => html`
 		<span>${label}</span>
 	</label>`;
 
-export function safeUrl(u) {
-	if (!u) return null;
+export function safeUrl(address) {
+	if (!address) return null;
 	try {
-		const p = new URL(u, location.href);
+		const url = new URL(address, location.href);
 
-		return p.protocol === "http:" || p.protocol === "https:" ? p.href : null;
+		return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
 	} catch {
 		return null;
 	}

@@ -1,5 +1,5 @@
 import { html, render } from "../preact.js";
-import { api, getActivity, getToken } from "./data.js";
+import { fetchJson, getActivity, getToken } from "./data.js";
 import { Detail } from "./detail.js";
 import { Edit } from "./edit.js";
 import { List } from "./list.js";
@@ -7,27 +7,27 @@ import { Forgot, Signin } from "./signin.js";
 import { prefersReducedMotion } from "./ui.js";
 
 const root = document.querySelector("#content");
-const AUTH = { "#/inloggen": Signin, "#/wachtwoord-vergeten": Forgot };
+const AUTH_PAGES = { "#/inloggen": Signin, "#/wachtwoord-vergeten": Forgot };
 
-let visit = 0;
+let listVisit = 0;
 let onList = true;
-let first = true;
+let isFirstRoute = true;
 
-function show(view, hash, animate) {
+function renderPage(view, hash, animate) {
 	render(
 		html`
-			<${List} hidden=${!!view} visit=${visit} />
+			<${List} hidden=${!!view} listVisit=${listVisit} />
 			<article key=${hash} id="detail" class=${animate ? "detail animate" : "detail"} hidden=${!view}>${view}</article>`,
 		root,
 	);
 }
 
 async function route() {
-	const animate = !first;
-	first = false;
+	const animate = !isFirstRoute;
+	isFirstRoute = false;
 	const hash = location.hash;
-	const m = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
-	const editing = !!m?.[2];
+	const match = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
+	const editing = !!match?.[2];
 
 	if (editing && !getToken()) {
 		location.hash = "#/inloggen";
@@ -35,36 +35,36 @@ async function route() {
 		return;
 	}
 
-	const act = m && (await getActivity(Number(m[1])));
-	const opts = editing && act ? await api("activities/facets").catch(() => null) : null;
+	const activity = match && (await getActivity(Number(match[1])));
+	const filterOptions = editing && activity ? await fetchJson("activities/filters").catch(() => null) : null;
 
 	if (hash !== location.hash) return;
 
-	const Auth = AUTH[hash];
+	const AuthPage = AUTH_PAGES[hash];
 	let view = null;
 
-	if (Auth) view = html`<${Auth} />`;
-	else if (editing && act) view = html`<${Edit} a=${act} opts=${opts} />`;
-	else if (act) view = html`<${Detail} a=${act} />`;
-	else if (m) view = html`<div class="empty">Activiteit niet gevonden. <a href="#/">Terug naar alle activiteiten</a></div>`;
+	if (AuthPage) view = html`<${AuthPage} />`;
+	else if (editing && activity) view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
+	else if (activity) view = html`<${Detail} activity=${activity} />`;
+	else if (match) view = html`<div class="empty">Activiteit niet gevonden. <a href="#/">Terug naar alle activiteiten</a></div>`;
 
-	const wasList = onList;
+	const wasOnList = onList;
 	onList = !view;
 
-	if (onList && !wasList) visit++;
-	const useVT = animate && !!document.startViewTransition && !prefersReducedMotion() && wasList !== onList;
+	if (onList && !wasOnList) listVisit++;
+	const useViewTransition = animate && !!document.startViewTransition && !prefersReducedMotion() && wasOnList !== onList;
 
-	const swap = () => {
-		show(view, hash, animate && !useVT);
+	const updatePage = () => {
+		renderPage(view, hash, animate && !useViewTransition);
 		window.scrollTo(0, 0);
 	};
 
-	if (useVT) {
+	if (useViewTransition) {
 		document.documentElement.dataset.nav = view ? "forward" : "back";
-		document.startViewTransition(swap);
-	} else swap();
+		document.startViewTransition(updatePage);
+	} else updatePage();
 }
 
-show(null, "", false);
+renderPage(null, "", false);
 window.addEventListener("hashchange", route);
 route();

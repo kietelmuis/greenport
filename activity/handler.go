@@ -9,248 +9,195 @@ import (
 	"strings"
 
 	"greenport/auth"
-	"greenport/ent"
+	"greenport/db"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
-
-type Handler struct {
-	repo *Repository
-}
-
-func NewHandler(repo *Repository) *Handler {
-	return &Handler{repo: repo}
-}
 
 const (
 	defaultPageSize = 20
 	maxPageSize     = 100
+	relatedCount    = 3
 )
 
-func filterFromQuery(c *gin.Context) ListFilter {
-	return ListFilter{
-		TargetGroupIDs:    parseIDs(c.QueryArray("target_group_id")),
-		ThemeIDs:          parseIDs(c.QueryArray("theme_id")),
-		FormatTypeIDs:     parseIDs(c.QueryArray("format_type_id")),
-		DurationBucketIDs: parseIDs(c.QueryArray("duration_bucket_id")),
-		OrganizerIDs:      parseIDs(c.QueryArray("organizer_id")),
-		Search:            strings.TrimSpace(c.Query("search")),
+type Handler struct {
+	db *gorm.DB
+}
+
+// NewHandler creates the HTTP handlers for activities.
+func NewHandler(database *gorm.DB) *Handler {
+	return &Handler{db: database}
+}
+
+// List returns one page of activities matching the filters, plus the total number of matches.
+func (handler *Handler) List(ctx *gin.Context) {
+	limit, _ := strconv.Atoi(ctx.Query("limit"))
+	if limit <= 0 {
+		limit = defaultPageSize
+	}
+
+	offset, _ := strconv.Atoi(ctx.Query("offset"))
+
+	items, total, err := list(handler.db.WithContext(ctx.Request.Context()), filtersFromQuery(ctx), min(limit, maxPageSize), max(offset, 0))
+	respond(ctx, gin.H{"items": items, "total": total}, err)
+}
+
+// Filters returns the filter options and how many activities each one would match.
+func (handler *Handler) Filters(ctx *gin.Context) {
+	options, err := filterOptions(handler.db.WithContext(ctx.Request.Context()), filtersFromQuery(ctx))
+	respond(ctx, options, err)
+}
+
+// Get returns a single activity.
+func (handler *Handler) Get(ctx *gin.Context) {
+	id, ok := idParam(ctx)
+	if !ok {
+		return
+	}
+
+	found, err := get(handler.db.WithContext(ctx.Request.Context()), id)
+	respond(ctx, found, err)
+}
+
+// Related returns activities similar to the given one.
+func (handler *Handler) Related(ctx *gin.Context) {
+	id, ok := idParam(ctx)
+	if !ok {
+		return
+	}
+
+	found, err := get(handler.db.WithContext(ctx.Request.Context()), id)
+	if err != nil {
+		respond(ctx, nil, err)
+
+		return
+	}
+
+	items, err := related(handler.db.WithContext(ctx.Request.Context()), found, relatedCount)
+	respond(ctx, items, err)
+}
+
+// Update saves changes to an activity of the logged-in editor's organizer
+// and returns the saved version.
+func (handler *Handler) Update(ctx *gin.Context) {
+	id, ok := idParam(ctx)
+	if !ok {
+		return
+	}
+
+	var input db.Activity
+	if err := ctx.ShouldBindJSON(&input); err != nil {
+		badRequest(ctx, "invalid request body")
+
+		return
+	}
+
+	organizerID := auth.OrganizerFrom(ctx)
+	input.ID, input.OrganizerID = id, &organizerID
+
+	if message := clean(&input); message != "" {
+		badRequest(ctx, message)
+
+		return
+	}
+
+	if err := update(handler.db.WithContext(ctx.Request.Context()), input, organizerID); err != nil {
+		respond(ctx, nil, err)
+
+		return
+	}
+
+	found, err := get(handler.db.WithContext(ctx.Request.Context()), id)
+	respond(ctx, found, err)
+}
+
+// clean tidies up the input and returns a message when it is invalid, or "" when it is fine.
+func clean(activity *db.Activity) string {
+	activity.Title = strings.TrimSpace(activity.Title)
+	activity.Description = strings.TrimSpace(activity.Description)
+
+	if activity.LanguageCode == "" {
+		activity.LanguageCode = "nl"
+	}
+
+	if activity.URL != nil && *activity.URL == "" {
+		activity.URL = nil
+	}
+
+	if activity.ContactEmail != nil && *activity.ContactEmail == "" {
+		activity.ContactEmail = nil
+	}
+
+	switch {
+	case activity.Title == "" || activity.Description == "" || activity.TargetGroupID == 0 || activity.ThemeID == 0 || activity.FormatTypeID == 0:
+		return "title, description, target_group_id, theme_id and format_type_id are required"
+	case activity.URL != nil && !validURL(*activity.URL):
+		return "url must start with http:// or https://"
+	case activity.ContactEmail != nil && !validEmail(*activity.ContactEmail):
+		return "invalid contact_email"
+	}
+
+	return ""
+}
+
+// validURL reports whether s is a full http or https address.
+func validURL(value string) bool {
+	parsed, err := url.Parse(value)
+
+	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
+}
+
+// validEmail reports whether s is a bare email address, without a display name.
+func validEmail(value string) bool {
+	address, err := mail.ParseAddress(value)
+
+	return err == nil && address.Address == value
+}
+
+// respond sends body as JSON, or the HTTP error that belongs to err.
+func respond(ctx *gin.Context, body any, err error) {
+	switch {
+	case err == nil:
+		ctx.JSON(http.StatusOK, body)
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		ctx.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
+	case errors.Is(err, errUnknownReference):
+		badRequest(ctx, "unknown target_group_id, theme_id, format_type_id, sub_target_group_id or duration_bucket_id")
+	default:
+		_ = ctx.Error(err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 	}
 }
 
-type listResponse struct {
-	Items []Activity `json:"items"`
-	Total int        `json:"total"`
+// badRequest rejects the request with status 400 and an explanation.
+func badRequest(ctx *gin.Context, message string) {
+	ctx.JSON(http.StatusBadRequest, gin.H{"error": message})
 }
 
-func (h *Handler) List(c *gin.Context) {
-	filter := filterFromQuery(c)
-
-	filter.Limit = defaultPageSize
-
-	if n := parseOptionalInt64(c.Query("limit")); n != nil && *n > 0 {
-		filter.Limit = int(min(*n, maxPageSize))
-	}
-
-	if n := parseOptionalInt64(c.Query("offset")); n != nil && *n > 0 {
-		filter.Offset = int(*n)
-	}
-
-	activities, total, err := h.repo.List(c.Request.Context(), filter)
+// idParam reads the :id from the URL. If it is not a number, it sends the error
+// response itself and returns false.
+func idParam(ctx *gin.Context) (int64, bool) {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch activities"})
-
-		return
+		badRequest(ctx, "invalid activity id")
 	}
 
-	if activities == nil {
-		activities = []Activity{}
-	}
-
-	c.JSON(http.StatusOK, listResponse{Items: activities, Total: total})
+	return id, err == nil
 }
 
-func (h *Handler) Facets(c *gin.Context) {
-	facets, err := h.repo.Facets(c.Request.Context(), filterFromQuery(c))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch facets"})
+// filtersFromQuery reads the filters from the URL.
+// Both ?theme_id=1,2 and ?theme_id=1&theme_id=2 work.
+func filtersFromQuery(ctx *gin.Context) searchFilters {
+	filters := searchFilters{ids: map[string][]int64{}, search: strings.TrimSpace(ctx.Query("search"))}
 
-		return
-	}
-
-	c.JSON(http.StatusOK, facets)
-}
-
-func (h *Handler) Get(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid activity id"})
-
-		return
-	}
-
-	act, err := h.repo.GetByID(c.Request.Context(), id)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
-
-			return
-		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch activity"})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, act)
-}
-
-func (h *Handler) Update(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid activity id"})
-
-		return
-	}
-
-	var in ent.Activity
-	if err := c.ShouldBindJSON(&in); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
-
-		return
-	}
-
-	in.ID = id
-	in.Title = strings.TrimSpace(in.Title)
-	in.Description = strings.TrimSpace(in.Description)
-
-	if in.Title == "" || in.Description == "" || in.TargetGroupID == 0 || in.ThemeID == 0 || in.FormatTypeID == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "title, description, target_group_id, theme_id and format_type_id are required"})
-
-		return
-	}
-
-	if in.LanguageCode == "" {
-		in.LanguageCode = "nl"
-	}
-
-	if in.URL != nil && *in.URL == "" {
-		in.URL = nil
-	}
-
-	if in.URL != nil && !validURL(*in.URL) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "url must start with http:// or https://"})
-
-		return
-	}
-
-	if in.ContactEmail != nil && *in.ContactEmail == "" {
-		in.ContactEmail = nil
-	}
-
-	if in.ContactEmail != nil && !validEmail(*in.ContactEmail) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid contact_email"})
-
-		return
-	}
-
-	organizerID := auth.OrganizerFrom(c)
-	in.OrganizerID = &organizerID
-
-	act, err := h.repo.Update(c.Request.Context(), &in, organizerID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
-
-			return
-		}
-
-		if errors.Is(err, ErrUnknownReference) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "unknown target_group_id, theme_id, format_type_id, sub_target_group_id, duration_bucket_id or organizer_id"})
-
-			return
-		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update activity"})
-
-		return
-	}
-
-	c.JSON(http.StatusOK, act)
-}
-
-func validURL(s string) bool {
-	u, err := url.Parse(s)
-
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
-}
-
-func validEmail(s string) bool {
-	a, err := mail.ParseAddress(s)
-
-	return err == nil && a.Address == s
-}
-
-const relatedCount = 3
-
-func (h *Handler) Related(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid activity id"})
-
-		return
-	}
-
-	act, err := h.repo.GetByID(c.Request.Context(), id)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "activity not found"})
-
-			return
-		}
-
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch activity"})
-
-		return
-	}
-
-	related, err := h.repo.Related(c.Request.Context(), act, relatedCount)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch related activities"})
-
-		return
-	}
-
-	if related == nil {
-		related = []Activity{}
-	}
-
-	c.JSON(http.StatusOK, related)
-}
-
-func parseOptionalInt64(val string) *int64 {
-	if val == "" {
-		return nil
-	}
-
-	parsed, err := strconv.ParseInt(val, 10, 64)
-	if err != nil {
-		return nil
-	}
-
-	return &parsed
-}
-
-func parseIDs(vals []string) []int64 {
-	var out []int64
-
-	for _, v := range vals {
-		for _, part := range strings.Split(v, ",") {
-			if n := parseOptionalInt64(strings.TrimSpace(part)); n != nil {
-				out = append(out, *n)
+	for _, column := range []string{"target_group_id", "theme_id", "format_type_id", "duration_bucket_id", "organizer_id"} {
+		for _, part := range strings.Split(strings.Join(ctx.QueryArray(column), ","), ",") {
+			if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil {
+				filters.ids[column] = append(filters.ids[column], id)
 			}
 		}
 	}
 
-	return out
+	return filters
 }
