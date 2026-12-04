@@ -1,18 +1,18 @@
-const toggle = document.querySelector(".nav__button");
+const menuButton = document.querySelector(".nav__button");
 
 function toggleMenu() {
 	const open = document.body.classList.toggle("menu-open");
-	toggle.setAttribute("aria-expanded", String(open));
+	menuButton.setAttribute("aria-expanded", String(open));
 }
 
-toggle.addEventListener("click", toggleMenu);
+menuButton.addEventListener("click", toggleMenu);
 
-for (const a of document.querySelectorAll('.skip-link, .nav__menu a[href^="#"]')) {
-	a.addEventListener("click", (e) => {
-		e.preventDefault();
+for (const link of document.querySelectorAll('.skip-link, .nav__menu a[href^="#"]')) {
+	link.addEventListener("click", (event) => {
+		event.preventDefault();
 
-		if (a.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
-		document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" });
+		if (link.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
+		document.querySelector(link.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" });
 	});
 }
 

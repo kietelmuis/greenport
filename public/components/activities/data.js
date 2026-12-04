@@ -1,4 +1,4 @@
-export const PAGE = 5;
+export const PAGE_SIZE = 5;
 
 const TOKEN_KEY = "greenport-token";
 
@@ -11,48 +11,48 @@ export function saveToken(token, remember) {
 	else localStorage.removeItem(TOKEN_KEY);
 }
 
-export async function api(path, { params = "", signal } = {}) {
-	const r = await fetch(`/api/${path}?${params}`, { signal });
+export async function fetchJson(path, { params = "", signal } = {}) {
+	const response = await fetch(`/api/${path}?${params}`, { signal });
 
-	if (!r.ok) throw new Error(r.statusText);
+	if (!response.ok) throw new Error(response.statusText);
 
-	return r.json();
+	return response.json();
 }
 
-export async function send(method, path, body, errors = {}) {
+export async function sendJson(method, path, body, errors = {}) {
 	const token = getToken();
-	const r = await fetch(`/api/${path}`, {
+	const response = await fetch(`/api/${path}`, {
 		method,
 		headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
 		body: JSON.stringify(body),
 	});
 
-	if (errors[r.status]) throw new Error(errors[r.status]);
-	const data = await r.json().catch(() => ({}));
-	if (!r.ok) throw new Error(data.error || r.statusText);
+	if (errors[response.status]) throw new Error(errors[response.status]);
+	const data = await response.json().catch(() => ({}));
+	if (!response.ok) throw new Error(data.error || response.statusText);
 
 	return data;
 }
 
-const byId = new Map();
+const activitiesById = new Map();
 
-export function remember(list) {
-	for (const a of list) byId.set(a.id, a);
+export function cacheActivities(activities) {
+	for (const activity of activities) activitiesById.set(activity.id, activity);
 }
 
 export async function getActivity(id) {
-	if (!byId.has(id)) {
-		const a = await api(`activities/${id}`).catch(() => null);
+	if (!activitiesById.has(id)) {
+		const activity = await fetchJson(`activities/${id}`).catch(() => null);
 
-		if (a) byId.set(id, a);
+		if (activity) activitiesById.set(id, activity);
 	}
 
-	return byId.get(id) ?? null;
+	return activitiesById.get(id) ?? null;
 }
 
 export async function getRelated(id) {
-	const list = await api(`activities/${id}/related`).catch(() => []);
-	remember(list);
+	const activities = await fetchJson(`activities/${id}/related`).catch(() => []);
+	cacheActivities(activities);
 
-	return list;
+	return activities;
 }
