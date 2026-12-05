@@ -69,13 +69,26 @@ func (authenticator *Auth) Require() gin.HandlerFunc {
 	}
 }
 
+// editorOrganizer returns the organizer of the editor logged in with token,
+// or gorm.ErrRecordNotFound if the session or organizer is gone or expired.
 func (authenticator *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
+	database := authenticator.db.WithContext(ctx)
+
+	var session db.Session
+	if err := database.Where(map[string]any{"token_hash": hashToken(token)}).Take(&session).Error; err != nil {
+		return 0, err
+	}
+
+	if !session.ExpiresAt.After(time.Now()) {
+		return 0, gorm.ErrRecordNotFound
+	}
+
 	var editor db.PageEditor
-	err := authenticator.db.WithContext(ctx).
-		Joins("JOIN sessions ON sessions.editor_id = page_editors.id").
-		Joins("JOIN organizers ON organizers.id = page_editors.organizer_id AND organizers.deleted_at IS NULL").
-		Where("sessions.token_hash = ? AND sessions.expires_at > ?", hashToken(token), time.Now().UTC()).
-		Take(&editor).Error
+	if err := database.Take(&editor, session.EditorID).Error; err != nil {
+		return 0, err
+	}
+
+	err := database.Take(&db.Organizer{}, editor.OrganizerID).Error
 
 	return editor.OrganizerID, err
 }
@@ -97,7 +110,7 @@ func (authenticator *Auth) Login(ctx *gin.Context) {
 
 	requestContext := ctx.Request.Context()
 	var editor db.PageEditor
-	err := authenticator.db.WithContext(requestContext).Where("email = ?", normalizeEmail(input.Email)).Take(&editor).Error
+	err := authenticator.db.WithContext(requestContext).Where(map[string]any{"email": normalizeEmail(input.Email)}).Take(&editor).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(input.Password))
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
