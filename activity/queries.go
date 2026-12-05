@@ -2,6 +2,7 @@ package activity
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"greenport/db"
@@ -21,12 +22,12 @@ func (filters searchFilters) where(skip string) func(*gorm.DB) *gorm.DB {
 	return func(query *gorm.DB) *gorm.DB {
 		for column, ids := range filters.ids {
 			if len(ids) > 0 && column != skip {
-				query = query.Where(column+" IN ?", ids)
+				query = query.Where(map[string]any{column: ids})
 			}
 		}
 
 		if filters.search != "" {
-			// Escape % and _ so they are searched for literally.
+			// Keep activities whose title or description contains the search text.
 			pattern := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(filters.search) + "%"
 			query = query.Where(`title LIKE ? ESCAPE '\' OR description LIKE ? ESCAPE '\'`, pattern, pattern)
 		}
@@ -49,7 +50,11 @@ func list(query *gorm.DB, filters searchFilters, limit, offset int) ([]db.Activi
 	}
 
 	items := []db.Activity{}
-	err := query.Scopes(withRelations, filters.where("")).Order("title, id").Limit(limit).Offset(offset).Find(&items).Error
+	err := query.Scopes(withRelations, filters.where("")).
+		Order("title, id").
+		Limit(limit).
+		Offset(offset).
+		Find(&items).Error
 
 	return items, total, err
 }
@@ -66,16 +71,38 @@ func get(query *gorm.DB, id int64) (db.Activity, error) {
 func related(query *gorm.DB, activity db.Activity, limit int) ([]db.Activity, error) {
 	items := []db.Activity{}
 	err := query.Scopes(withRelations).
-		Where("id <> ? AND target_group_id = ? AND language_code = ?", activity.ID, activity.TargetGroupID, activity.LanguageCode).
-		// Each comparison is 1 or 0, so the sum counts the shared tags.
-		Clauses(clause.OrderBy{Expression: gorm.Expr(
-			"IFNULL(sub_target_group_id = ?, 0) + (theme_id = ?) + (format_type_id = ?) DESC, title, id",
-			activity.SubTargetGroupID, activity.ThemeID, activity.FormatTypeID,
-		)}).
-		Limit(limit).
+		Where(map[string]any{
+			"target_group_id": activity.TargetGroupID,
+			"language_code":   activity.LanguageCode,
+		}).
+		Not(map[string]any{"id": activity.ID}).
+		Order("title, id").
 		Find(&items).Error
 
-	return items, err
+	slices.SortStableFunc(items, func(first, second db.Activity) int {
+		return sharedTags(activity, second) - sharedTags(activity, first)
+	})
+
+	return items[:min(limit, len(items))], err
+}
+
+// sharedTags counts the sub target group, theme and format type two activities have in common.
+func sharedTags(first, second db.Activity) int {
+	count := 0
+
+	if first.SubTargetGroupID != nil && second.SubTargetGroupID != nil && *first.SubTargetGroupID == *second.SubTargetGroupID {
+		count++
+	}
+
+	if first.ThemeID == second.ThemeID {
+		count++
+	}
+
+	if first.FormatTypeID == second.FormatTypeID {
+		count++
+	}
+
+	return count
 }
 
 var errUnknownReference = errors.New("unknown reference")
@@ -99,7 +126,7 @@ func checkReferences(query *gorm.DB, activity db.Activity) error {
 		}
 
 		var count int64
-		if err := query.Model(reference.model).Where("id = ?", *reference.id).Count(&count).Error; err != nil {
+		if err := query.Model(reference.model).Where(map[string]any{"id": *reference.id}).Count(&count).Error; err != nil {
 			return err
 		}
 
@@ -119,7 +146,7 @@ func update(query *gorm.DB, activity db.Activity, organizerID int64) error {
 	}
 
 	result := query.Model(&db.Activity{}).
-		Where("id = ? AND organizer_id = ?", activity.ID, organizerID).
+		Where(map[string]any{"id": activity.ID, "organizer_id": organizerID}).
 		Select(
 			"title", "description", "requirements", "prerequisites", "language_code",
 			"url", "contact_person", "contact_email", "organizer_id", "target_group_id",

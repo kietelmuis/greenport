@@ -1,6 +1,8 @@
 package activity
 
 import (
+	"cmp"
+
 	"greenport/db"
 
 	"gorm.io/gorm"
@@ -16,47 +18,48 @@ type filterOption struct {
 // given the other active filters.
 func filterOptions(query *gorm.DB, filters searchFilters) (map[string][]filterOption, error) {
 	categories := []struct {
-		key, column, name, order string
-		model                    any
+		key, column, order string
+		model              any
 	}{
-		{"target_groups", "target_group_id", "name", "name", &db.TargetGroup{}},
-		{"sub_target_groups", "sub_target_group_id", "name", "name", &db.SubTargetGroup{}},
-		{"themes", "theme_id", "name", "name", &db.Theme{}},
-		{"format_types", "format_type_id", "name", "name", &db.FormatType{}},
-		{"duration_buckets", "duration_bucket_id", "label", "min_minutes", &db.DurationBucket{}},
-		{"organizers", "organizer_id", "name", "name", &db.Organizer{}},
+		{"target_groups", "target_group_id", "name", &db.TargetGroup{}},
+		{"sub_target_groups", "sub_target_group_id", "name", &db.SubTargetGroup{}},
+		{"themes", "theme_id", "name", &db.Theme{}},
+		{"format_types", "format_type_id", "name", &db.FormatType{}},
+		{"duration_buckets", "duration_bucket_id", "min_minutes", &db.DurationBucket{}},
+		{"organizers", "organizer_id", "name", &db.Organizer{}},
 	}
 
 	options := map[string][]filterOption{}
 
 	for _, category := range categories {
-		choices := []filterOption{}
-		if err := query.Model(category.model).Select("id, " + category.name + " AS name").Order(category.order).Scan(&choices).Error; err != nil {
+		// Duration buckets have a label where the other categories have a name.
+		var rows []struct {
+			ID          int64
+			Name, Label string
+		}
+
+		if err := query.Model(category.model).Order(category.order).Scan(&rows).Error; err != nil {
 			return nil, err
 		}
 
-		var counts []struct {
-			ID    int64
-			Count int
-		}
+		var matches []int64
 
 		err := query.Model(&db.Activity{}).
 			Scopes(filters.where(category.column)).
-			Select(category.column + " AS id, COUNT(*) AS count").
-			Where(category.column + " IS NOT NULL").
-			Group(category.column).
-			Scan(&counts).Error
+			Not(map[string]any{category.column: nil}).
+			Pluck(category.column, &matches).Error
 		if err != nil {
 			return nil, err
 		}
 
 		countByID := map[int64]int{}
-		for _, count := range counts {
-			countByID[count.ID] = count.Count
+		for _, id := range matches {
+			countByID[id]++
 		}
 
-		for i := range choices {
-			choices[i].Count = countByID[choices[i].ID]
+		choices := []filterOption{}
+		for _, row := range rows {
+			choices = append(choices, filterOption{ID: row.ID, Name: cmp.Or(row.Name, row.Label), Count: countByID[row.ID]})
 		}
 
 		options[category.key] = choices
