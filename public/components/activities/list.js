@@ -21,57 +21,78 @@ function toParams({ search, picked }) {
     return params;
 }
 
-const MAX_SLOTS = 10;
+const range = (start, end) =>
+    Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
 /** Page numbers for the pager, with "…" for skipped ranges. */
 function pageSlots(current, pages) {
-    if (pages <= MAX_SLOTS)
-        return Array.from({ length: pages }, (_, i) => i + 1);
-    const range = (start, end) =>
-        Array.from({ length: end - start + 1 }, (_, i) => start + i);
-
-    if (current <= MAX_SLOTS - 4)
-        return [...range(1, MAX_SLOTS - 2), "…", pages];
-    if (current > pages - (MAX_SLOTS - 4))
-        return [1, "…", ...range(pages - (MAX_SLOTS - 3), pages)];
-
+    // Few pages: show all e.g. 1 2 3 4 5
+    if (pages <= 10) return range(1, pages);
+    // Near the start: 1 2 3 4 5 6 7 8 … 12
+    if (current <= 6) return [...range(1, 8), "…", pages];
+    // Near the end: 1 … 5 6 7 8 9 10 11 12
+    if (current > pages - 6) return [1, "…", ...range(pages - 7, pages)];
+    // Middle: 1 … 7 8 9 10 11 … 20
     return [1, "…", ...range(current - 2, current + 2), "…", pages];
 }
 
 /** Page buttons, hidden when everything fits on one page; `total` counts activities. */
 function Pager({ page, total, onPage }) {
     const pages = Math.ceil(total / PAGE_SIZE);
-    const step = (label, target, icon) => html`
-		<button class="pager__btn pager__step" type="button" aria-label=${label} disabled=${target < 1 || target > pages} onClick=${() => onPage(target)}>
-			<${Icon} className="pager__icon" name=${icon} />
-		</button>`;
-    return html`
-		<nav class="pager" aria-label="Paginering" hidden=${pages <= 1}>
-			${step("Vorige pagina", page - 1, "back")}
-			${pageSlots(page, pages).map((slot) =>
-                slot === "…"
-                    ? html`<span class="pager__gap" aria-hidden="true">…</span>`
-                    : html`<button class="pager__btn" type="button" aria-label=${`Pagina ${slot}`} aria-current=${slot === page ? "page" : null} onClick=${() => onPage(slot)}>${slot}</button>`,
-            )}
-			${step("Volgende pagina", page + 1, "next")}
-		</nav>`;
+    const step = (label, target, icon) =>
+        html` <button
+            class="pager__btn pager__step"
+            type="button"
+            aria-label=${label}
+            disabled=${target < 1 || target > pages}
+            onClick=${() => onPage(target)}
+        >
+            <${Icon} className="pager__icon" name=${icon} />
+        </button>`;
+    return html` <nav
+        class="pager"
+        aria-label="Paginering"
+        hidden=${pages <= 1}
+    >
+        ${step("Vorige pagina", page - 1, "back")}
+        ${pageSlots(page, pages).map((slot) =>
+            slot === "…"
+                ? html`<span class="pager__gap" aria-hidden="true">…</span>`
+                : html`<button
+                      class="pager__btn"
+                      type="button"
+                      aria-label=${`Pagina ${slot}`}
+                      aria-current=${slot === page ? "page" : null}
+                      onClick=${() => onPage(slot)}
+                  >
+                      ${slot}
+                  </button>`,
+        )}
+        ${step("Volgende pagina", page + 1, "next")}
+    </nav>`;
 }
 
 /** A group of toggle chips per filter category, each with its match count. */
 function FilterGroups({ filters, picked, onToggle }) {
     return FILTERS.map(
-        ({ key, filter, label }) => html`
-			<fieldset class="filter-group">
-				<legend>${label}</legend>
-				<div class="chips">
-					${filters[filter].map(
-                        (option) => html`
-							<button key=${option.id} class="chip" type="button" aria-pressed=${String(picked.some(([pickedKey, id]) => pickedKey === key && id === option.id))} onClick=${() => onToggle(key, option.id)}>
-								${option.name}<small>${option.count}</small>
-							</button>`,
+        ({ key, filter, label }) =>
+            html` <fieldset class="filter-group">
+                <legend>${label}</legend>
+                <div class="chips">
+                    ${filters[filter].map(
+                        (option) =>
+                            html` <button
+                                key=${option.id}
+                                class="chip"
+                                type="button"
+                                aria-pressed=${String(picked.some(([pickedKey, id]) => pickedKey === key && id === option.id))}
+                                onClick=${() => onToggle(key, option.id)}
+                            >
+                                ${option.name}<small>${option.count}</small>
+                            </button>`,
                     )}
-				</div>
-			</fieldset>`,
+                </div>
+            </fieldset>`,
     );
 }
 
@@ -171,37 +192,62 @@ export function List({ hidden, listVisit }) {
 
     let cards = null;
     if (error)
-        cards = html`<div class="empty">Kon activiteiten niet laden (${error}).</div>`;
+        cards = html`<div class="empty">
+            Kon activiteiten niet laden (${error}).
+        </div>`;
     else if (data && !data.items.length)
-        cards = html`<div class="empty">Geen activiteiten gevonden. Probeer minder filters.</div>`;
+        cards = html`<div class="empty">
+            Geen activiteiten gevonden. Probeer minder filters.
+        </div>`;
     else if (data)
         cards = data.items.map(
             (activity) =>
-                html`<${Card} key=${activity.id} activity=${activity} enterIndex=${data.newIds.includes(activity.id) ? data.newIds.indexOf(activity.id) : null} />`,
+                html`<${Card}
+                    key=${activity.id}
+                    activity=${activity}
+                    enterIndex=${data.newIds.includes(activity.id) ? data.newIds.indexOf(activity.id) : null}
+                />`,
         );
 
-    return html`
-		<div id="list-view" hidden=${hidden}>
-			<header class="browser__intro header__caption">
-				<h1>Ontdek <span>activiteiten</span></h1>
-				<p>Filter op doelgroep, thema en toepassing en open een activiteit voor de volledige beschrijving en contactpersoon.</p>
-			</header>
-			<div class="browser__layout">
-				<aside class="filters" aria-label="Filters">
-					<div class="filters__head">
-						<h2>Filters</h2>
-						<button class="filters__reset" type="button" onClick=${reset}>Wis alles</button>
-					</div>
-					<input class="search" type="search" placeholder="Zoeken…" aria-label="Zoeken" value=${text} onInput=${(event) => setText(event.target.value)} />
-					<div id="filter-groups">
-						${data && html`<${FilterGroups} filters=${data.filters} picked=${query.picked} onToggle=${toggle} />`}
-					</div>
-				</aside>
-				<section class="results" aria-live="polite" ref=${resultsRef}>
-					<div class="results__bar"><strong>Resultaten</strong><span id="count">${count}</span></div>
-					<div class="grid">${cards}</div>
-					${data && html`<${Pager} page=${data.page} total=${data.total} onPage=${goTo} />`}
-				</section>
-			</div>
-		</div>`;
+    return html` <div id="list-view" hidden=${hidden}>
+        <header class="browser__intro header__caption">
+            <h1>Ontdek <span>activiteiten</span></h1>
+            <p>
+                Filter op doelgroep, thema en toepassing en open een activiteit
+                voor de volledige beschrijving en contactpersoon.
+            </p>
+        </header>
+        <div class="browser__layout">
+            <aside class="filters" aria-label="Filters">
+                <div class="filters__head">
+                    <h2>Filters</h2>
+                    <button
+                        class="filters__reset"
+                        type="button"
+                        onClick=${reset}
+                    >
+                        Wis alles
+                    </button>
+                </div>
+                <input
+                    class="search"
+                    type="search"
+                    placeholder="Zoeken…"
+                    aria-label="Zoeken"
+                    value=${text}
+                    onInput=${(event) => setText(event.target.value)}
+                />
+                <div id="filter-groups">
+                    ${data && html`<${FilterGroups} filters=${data.filters} picked=${query.picked} onToggle=${toggle} />`}
+                </div>
+            </aside>
+            <section class="results" aria-live="polite" ref=${resultsRef}>
+                <div class="results__bar">
+                    <strong>Resultaten</strong><span id="count">${count}</span>
+                </div>
+                <div class="grid">${cards}</div>
+                ${data && html`<${Pager} page=${data.page} total=${data.total} onPage=${goTo} />`}
+            </section>
+        </div>
+    </div>`;
 }
