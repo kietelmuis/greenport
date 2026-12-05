@@ -1,0 +1,81 @@
+import { html, render } from "./preact.js";
+import { fetchJson, getActivity, getToken } from "./shared/data.js";
+import { Detail } from "./activity/detail.js";
+import { Edit } from "./edit/edit.js";
+import { List } from "./activities/list.js";
+import { Forgot, Signin } from "./signin/signin.js";
+import { prefersReducedMotion } from "./shared/ui.js";
+
+const root = document.querySelector("#content");
+const AUTH_PAGES = { "#/inloggen": Signin, "#/wachtwoord-vergeten": Forgot };
+
+let listVisit = 0;
+let onList = true;
+let isFirstRoute = true;
+
+/** Renders the list, kept mounted, next to the current page. */
+function renderPage(view, hash, animate) {
+    render(
+        html`
+			<${List} hidden=${!!view} listVisit=${listVisit} />
+			<article key=${hash} id="detail" class=${animate ? "detail animate" : "detail"} hidden=${!view}>${view}</article>`,
+        root,
+    );
+}
+
+/** Shows the page for the URL hash; editing requires a login token. */
+async function route() {
+    const animate = !isFirstRoute;
+    isFirstRoute = false;
+    const hash = location.hash;
+    const match = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
+    const editing = !!match?.[2];
+
+    if (editing && !getToken()) {
+        location.hash = "#/inloggen";
+
+        return;
+    }
+
+    const activity = match && (await getActivity(Number(match[1])));
+    const filterOptions =
+        editing && activity
+            ? await fetchJson("activities/filters").catch(() => null)
+            : null;
+
+    if (hash !== location.hash) return;
+
+    const AuthPage = AUTH_PAGES[hash];
+    let view = null;
+
+    if (AuthPage) view = html`<${AuthPage} />`;
+    else if (editing && activity)
+        view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
+    else if (activity) view = html`<${Detail} activity=${activity} />`;
+    else if (match)
+        view = html`<div class="empty">Activiteit niet gevonden. <a href="#/">Terug naar alle activiteiten</a></div>`;
+
+    const wasOnList = onList;
+    onList = !view;
+
+    if (onList && !wasOnList) listVisit++;
+    const useViewTransition =
+        animate &&
+        !!document.startViewTransition &&
+        !prefersReducedMotion() &&
+        wasOnList !== onList;
+
+    const updatePage = () => {
+        renderPage(view, hash, animate && !useViewTransition);
+        window.scrollTo(0, 0);
+    };
+
+    if (useViewTransition) {
+        document.documentElement.dataset.nav = view ? "forward" : "back";
+        document.startViewTransition(updatePage);
+    } else updatePage();
+}
+
+renderPage(null, "", false);
+window.addEventListener("hashchange", route);
+route();

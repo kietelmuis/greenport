@@ -1,0 +1,151 @@
+.login {
+    min-height: calc(100vh - 200px - var(--xl));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s);
+}
+
+.login__card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 28rem;
+    padding: var(--l) var(--m);
+    background: var(--color-white);
+    border: 1.5px solid #dfe6dc;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.detail.animate .login__card {
+    animation: rise 0.6s var(--ease-ios) both;
+}
+
+.login__head {
+    margin-bottom: var(--m);
+}
+
+.login__head h1 {
+    margin: 0 0 0.3em;
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.login__head p {
+    margin: 0;
+    color: var(--color-placeholder);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.login__form {
+    display: grid;
+    gap: var(--s);
+}
+
+.login__password {
+    position: relative;
+}
+
+.login__password input {
+    padding-right: 3.2em;
+}
+
+.login__reveal {
+    position: absolute;
+    top: 50%;
+    right: 0.4em;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-placeholder);
+    cursor: pointer;
+    transition:
+        background-color 0.25s var(--ease-ios),
+        color 0.25s var(--ease-ios);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.login__reveal:hover {
+    background: var(--color-light);
+    color: var(--gc-dark);
+}
+
+.login__reveal:focus-visible {
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 1px;
+    color: var(--gc-dark);
+}
+
+.login__eye {
+    display: grid;
+}
+
+.login__eye svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    display: block;
+}
+
+.login__options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xs) var(--s);
+}
+
+.login__link {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--gc-dark);
+    text-decoration: underline;
+    text-decoration-color: var(--color-green);
+    text-underline-offset: 3px;
+}
+
+.login__link:hover {
+    color: var(--gc-dark);
+    text-decoration-thickness: 2px;
+}
+
+.login__back {
+    justify-self: center;
+}
+
+.login__submit {
+    width: 100%;
+    margin-top: var(--xxs);
+    border: 0;
+    font-family: inherit;
+    text-align: center;
+}
+
+.login__submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.login__submit::after {
+    display: none;
+}
+
+.login__sent {
+    margin: 0;
+    padding: var(--s);
+    border-radius: 12px;
+    background: var(--color-light);
+    line-height: 1.5;
+}
+
+.login__home {
+    font-size: 0.9rem;
+    color: var(--color-placeholder);
+}
