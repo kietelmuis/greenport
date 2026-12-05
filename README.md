@@ -1,25 +1,132 @@
-## start at port 8080
+# Greenport
 
-`go run .`
+Activity catalogue for Greenport Noord-Holland: a Go API with a Preact frontend.
 
-## load test db
+## Requirements
 
-`sqlite3 greenport.db < test.sql`
+- Go 1.27 or newer
+- `sqlite3` CLI (for loading the seed files and inspecting the database)
+- Docker with Compose (optional, for the container setup)
 
-## add a page editor
+## Run locally
 
-`go run . add-editor <email> <organizer_id>` (the password is read from stdin). Editors log in at `#/inloggen` and can only change activities of their organizer.
+From the repository root:
 
-## change the database schema
+```sh
+go mod download
+go run .
+```
 
-Edit the structs in `db/models.go`. The database is updated on startup. If that fails, delete `greenport.db` and start again.
+The server starts on <http://localhost:8080>. On first start it creates
+`greenport.db` and applies the schema automatically, so there is no separate
+database-creation or migration step.
 
-## docker
+Static files are served from `./public`, so run the command from the repository
+root.
 
-Deployment, on port 8081. The database is kept in a volume across updates:
+### Load the test data
 
-`docker compose up -d --build`
+Stop the server first, then load the seed files:
 
-Testing, on port 8082. Every update starts with a fresh database, seeded from `test.sql` and then `dummy.sql`:
+```sh
+sqlite3 greenport.db < test.sql   # base data, sample activities, an editor account
+sqlite3 greenport.db < dummy.sql  # 500 extra dummy activities
+```
 
-`docker compose -f compose.dev.yaml up -d --build`
+Start the server again with `go run .`.
+
+`test.sql` needs the tables that `go run .` created, so run the server once
+before loading it. `dummy.sql` reuses the organizers and lookup values from
+`test.sql`, so load it afterwards.
+
+### Optional larger demo set
+
+`scripts/demo_activities.sql` adds about 500 generated activities with `demo-`
+card codes:
+
+```sh
+sqlite3 greenport.db < scripts/demo_activities.sql
+```
+
+Remove them again with:
+
+```sh
+sqlite3 greenport.db "DELETE FROM activities WHERE card_code LIKE 'demo-%';"
+```
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GREENPORT_DB` | `greenport.db` | Path to the SQLite database file. |
+
+Example: `GREENPORT_DB=/tmp/greenport.db go run .`
+
+## Page editors
+
+Editors log in at <http://localhost:8080/#/inloggen> and can only change
+activities of their own organizer.
+
+Create one with:
+
+```sh
+go run . add-editor <email> <organizer_id>
+```
+
+The password is read from stdin (minimum 8 characters). List the organizer IDs
+first:
+
+```sh
+sqlite3 greenport.db "SELECT id, name FROM organizers;"
+```
+
+`add-editor` creates the schema if needed, but the organizer must already exist
+(load `test.sql` or insert one).
+
+## Change the database schema
+
+Edit the structs in `db/models.go`. The schema is migrated automatically on
+startup. If a migration fails, delete the development database and start again:
+
+```sh
+rm greenport.db
+go run .
+```
+
+This deletes all local data; take a backup first if you need it.
+
+## Docker
+
+### Deployment (port 8081)
+
+```sh
+docker compose up -d --build
+```
+
+The database lives in the `greenport-data` volume and survives rebuilds and
+restarts. The first start seeds `test.sql` and `dummy.sql`.
+
+To reset the deployment database:
+
+```sh
+docker compose down -v
+```
+
+### Testing (port 8082)
+
+```sh
+docker compose -f compose.dev.yaml up -d --build
+```
+
+This setup has no volume: every update starts from a fresh database seeded with
+`test.sql` and `dummy.sql`.
+
+## Project layout
+
+- `main.go` – server setup and routes
+- `activity/` – activity queries and HTTP handlers
+- `auth/` – editor login and sessions
+- `db/` – database connection and models
+- `public/` – frontend (Preact components, CSS, images)
+- `test.sql`, `dummy.sql` – seed data
+- `scripts/` – generator for the larger demo data set
