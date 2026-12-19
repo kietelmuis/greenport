@@ -44,18 +44,11 @@ the shared account instead of an organization's own editor.
 
 ## Priority
 
-Issues are labelled `priority-01` to `priority-10`, lowest first, grouped by the
-code they touch.
+Set in the Priority field of the project board, grouped by the code the issues
+touch. Within a level, work top to bottom.
 
 | Priority | Issues |
 | --- | --- |
-| 1 | #28 |
-| 2 | #10 |
-| 3 | #20, #21 |
-| 4 | #22, #23 |
-| 5 | #24, #25, #30 |
-| 6 | #29 (needs the Excel file) |
-| 7 | #11 |
-| 8 | #27 |
-| 9 | #15, #16, #26 |
-| 10 | #12 |
+| P0 | #28, #10 |
+| P1 | #20, #21, #22, #23, #24, #25, #30, #29 (needs the Excel file), #11, #27 |
+| P2 | #15, #16, #26, #12 |
