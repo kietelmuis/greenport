@@ -42,11 +42,12 @@ These were closed because the feedback above replaces them:
 [#11](../../../issues/11) (create and archive activities) stays open, now for
 the shared account instead of an organization's own editor.
 
-## Build order
+## Priority
 
-Issues are labelled `order-01` to `order-10`, grouped by the code they touch.
+Issues are labelled `priority-01` to `priority-10`, lowest first, grouped by the
+code they touch.
 
-| Order | Issues |
+| Priority | Issues |
 | --- | --- |
 | 1 | #28 |
 | 2 | #10 |
