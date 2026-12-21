@@ -123,6 +123,10 @@ Sending also takes a robot check: the browser solves a small proof of work, with
 no outside service or keys. It stops simple spam scripts, not a determined one.
 Browsers only allow it over HTTPS or on `localhost`.
 
+To use Google reCAPTCHA v3 instead, set `GREENPORT_RECAPTCHA_SITE_KEY` and
+`GREENPORT_RECAPTCHA_SECRET`, and add the site's domain to the key. Visitors'
+browsers then load Google's script on the form.
+
 A visitor can send at most 3 proposals per hour per IP address (per /64 for
 IPv6). Behind a reverse proxy all visitors share the proxy's address, and so
 share that limit.

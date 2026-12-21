@@ -45,6 +45,9 @@ func main() {
 		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
 
 		PublicURL: os.Getenv("GREENPORT_PUBLIC_URL"),
+
+		RecaptchaSiteKey: os.Getenv("GREENPORT_RECAPTCHA_SITE_KEY"),
+		RecaptchaSecret:  os.Getenv("GREENPORT_RECAPTCHA_SECRET"),
 	}, database)
 
 	router := gin.Default()

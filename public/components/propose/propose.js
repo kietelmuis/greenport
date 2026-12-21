@@ -2,7 +2,7 @@ import { html, useEffect, useRef, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
 import { Select } from "../edit/edit.js";
 import { BackLink, Icon } from "../shared/ui.js";
-import { solveChallenge } from "./challenge.js";
+import { loadRecaptcha, robotProof } from "./challenge.js";
 
 const FAILED = "Versturen is mislukt. Je antwoorden staan er nog, probeer het zo opnieuw.";
 
@@ -52,11 +52,16 @@ export function Panel({ icon, title, href = "#/", action = "Naar alle activiteit
 }
 
 /** Public form to propose an activity; it is mailed to the project owner. */
-export function Propose({ enabled, filterOptions }) {
+export function Propose({ enabled, recaptcha, filterOptions }) {
     const [error, setError] = useState("");
     const [missing, setMissing] = useState([]);
     const [isSending, setIsSending] = useState(false);
     const [sent, setSent] = useState(false);
+
+    // Loaded early, as Google scores what happens on the page. Errors show on sending.
+    useEffect(() => {
+        if (enabled && recaptcha) loadRecaptcha(recaptcha).catch(() => {});
+    }, []);
 
     const page = (content) => html`
 		<div class="edit propose">
@@ -113,9 +118,7 @@ export function Propose({ enabled, filterOptions }) {
         setIsSending(true);
 
         try {
-            // Browsers only hash on https and localhost.
-            if (!crypto.subtle) throw new Error("Versturen kan alleen via een beveiligde verbinding (https).");
-            await sendJson("POST", "proposals", { ...body, ...(await solveChallenge()) }, ERRORS);
+            await sendJson("POST", "proposals", { ...body, ...(await robotProof(recaptcha)) }, ERRORS);
             setSent(true);
         } catch (error) {
             // fetch throws a TypeError when the server cannot be reached.
@@ -167,7 +170,10 @@ export function Propose({ enabled, filterOptions }) {
 				<label>Niet invullen<input name="leave_empty" tabindex="-1" autocomplete="off" /></label>
 			</div>
 			<div class="propose__footer">
-				<p class="propose__note">Na goedkeuring komt de activiteit op de website, inclusief contactpersoon en e-mailadres.</p>
+				<p class="propose__note">
+					Na goedkeuring komt de activiteit op de website, inclusief contactpersoon en e-mailadres.
+					${recaptcha && html`<br />Beschermd door reCAPTCHA; Googles <a href="https://policies.google.com/privacy">privacybeleid</a> en <a href="https://policies.google.com/terms">voorwaarden</a> gelden.`}
+				</p>
 				<button class="button edit__submit" type="submit" disabled=${isSending} aria-busy=${isSending ? "true" : null}>
 					<${Icon} className="edit__submit-icon" name="check" />
 					<span>${isSending ? "Versturen…" : "Voorstel versturen"}</span>

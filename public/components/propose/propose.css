@@ -177,3 +177,7 @@
 .propose__actions .button::after {
     display: none;
 }
+
+.grecaptcha-badge {
+    visibility: hidden;
+}

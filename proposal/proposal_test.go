@@ -303,6 +303,35 @@ func TestChallenge(t *testing.T) {
 	}
 }
 
+func TestRecaptcha(t *testing.T) {
+	google := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		answer := map[string]string{
+			"person": `{"success":true,"score":0.9,"action":"voorstel"}`,
+			"bot":    `{"success":true,"score":0.1,"action":"voorstel"}`,
+			"other":  `{"success":true,"score":0.9,"action":"login"}`,
+		}[request.PostFormValue("response")]
+		if request.PostFormValue("secret") != "right" {
+			answer = `{"success":false,"error-codes":["invalid-input-secret"]}`
+		} else if answer == "" {
+			answer = `{"success":false,"error-codes":["invalid-input-response"]}`
+		}
+		_, _ = io.WriteString(writer, answer)
+	}))
+	defer google.Close()
+
+	config := Config{RecaptchaSecret: "right", verifyURL: google.URL}
+	for token, want := range map[string]bool{"person": true, "bot": false, "other": false, "": false} {
+		if human, err := config.human(t.Context(), token); human != want || err != nil {
+			t.Errorf("%q: %v %v", token, human, err)
+		}
+	}
+
+	config.RecaptchaSecret = "wrong"
+	if human, err := config.human(t.Context(), "person"); human || err == nil {
+		t.Error("a wrong secret should be reported")
+	}
+}
+
 func TestSubmitRateLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
