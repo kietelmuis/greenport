@@ -101,7 +101,6 @@ const ThemeImage = ({ theme }) =>
 export function Detail({ activity }) {
     const details = [
         activity.duration_bucket?.label,
-        activity.language_code?.toUpperCase(),
     ].filter(Boolean);
     const url = safeUrl(activity.url);
 
