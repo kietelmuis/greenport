@@ -472,10 +472,12 @@ body:before {
     }
 }
 
-.nav__menu ul li a:hover {
-    color: #1dbcef;
-    -webkit-transition: 0.3s all ease;
-    transition: 0.3s all ease;
+.nav__menu ul li a:hover,
+.nav__menu ul li a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-color: var(--color-green);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
 }
 
 .nav__menu ul li ul {
@@ -1266,5 +1268,77 @@ body::before {
     100% {
         opacity: 0;
         visibility: hidden;
+    }
+}
+
+.nav__right {
+    gap: var(--xs);
+}
+
+@media (max-width: 47.99875em) {
+    .nav .nav__right .button {
+        padding-inline: 1em;
+        font-size: 0.8rem;
+    }
+}
+
+/* keep the way out quiet, so Inloggen stays the only solid button */
+.nav .button.is-style-ghost:hover,
+.nav .button.is-style-ghost:focus {
+    background: rgba(20, 52, 20, 0.08);
+    color: var(--color-primary);
+}
+
+.menu-open .nav .button.is-style-ghost {
+    border-color: rgba(254, 255, 250, 0.5);
+    color: var(--gc-white);
+}
+
+.menu-open .nav .button.is-style-ghost:hover,
+.menu-open .nav .button.is-style-ghost:focus {
+    border-color: var(--gc-white);
+    background: rgba(254, 255, 250, 0.14);
+}
+
+.nav__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    padding: var(--m) var(--nav-inset);
+}
+
+.nav__actions .button {
+    text-align: center;
+}
+
+.nav__actions .button::after {
+    display: none;
+}
+
+/* dark green buttons would vanish on the open menu */
+.menu-open .nav .button.is-style-primary {
+    background: var(--color-green);
+    color: var(--gc-dark);
+}
+
+.menu-open .nav .button.is-style-primary:hover,
+.menu-open .nav .button.is-style-primary:focus {
+    background: var(--color-light);
+}
+
+/* lines the open menu up with the logo */
+.nav {
+    --nav-inset: calc(2.5% + 0.625rem + 30px);
+}
+
+@media (min-width: 40em) {
+    .nav {
+        --nav-inset: calc(2.5% + 1.09375rem + 30px);
+    }
+}
+
+@media (max-width: 87.49875em) {
+    .nav__menu ul li {
+        padding-inline: var(--nav-inset);
     }
 }

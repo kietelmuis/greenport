@@ -24,7 +24,7 @@
 			<nav class="nav row align-center" aria-label="header menu">
 				<div class="column small-12">
 					<div class="nav__holder relative">
-						<a href="https://greenchainnh.nl" class="nav__logo" title="Terug naar homepagina" rel="home">
+						<a href="#/" class="nav__logo" title="Terug naar alle activiteiten" rel="home">
 							<svg xmlns="http://www.w3.org/2000/svg" width="297" height="54" viewBox="0 0 297 54" fill="none">
 								<g clip-path="url(#clip0_1_6)">
 									<path d="M30.2776 15.2393V39.6179C30.2776 43.6836 28.8516 47.0817 26.0147 49.8199C23.1703 52.5582 19.6432 53.9311 15.441 53.9311C12.6497 53.9311 10.139 53.2788 7.91659 51.9741C5.69414 50.6695 3.95715 48.9325 2.72077 46.7783L10.2452 42.6975C11.4437 45.0641 13.1807 46.2473 15.441 46.2473C17.2084 46.2473 18.7102 45.6178 19.9466 44.3662C21.183 43.1147 21.805 41.5294 21.805 39.6255V39.2008C19.6887 41.2487 17.0491 42.2727 13.9088 42.2727C10.2376 42.2727 7.15049 40.9453 4.66257 38.2981C2.17464 35.6509 0.923096 32.3817 0.923096 28.4905C0.923096 24.5994 2.16706 21.3378 4.66257 18.683C7.15049 16.0358 10.2376 14.7084 13.9088 14.7084C17.0188 14.7084 19.6508 15.7324 21.805 17.7803V15.2393H30.2852H30.2776ZM11.4361 32.8065C12.5814 33.9518 14.0226 34.5283 15.752 34.5283C17.4814 34.5283 18.9226 33.9518 20.068 32.8065C21.2133 31.6611 21.7898 30.22 21.7898 28.4905C21.7898 26.7611 21.2133 25.32 20.068 24.1746C18.9226 23.0293 17.4814 22.4528 15.752 22.4528C14.0226 22.4528 12.5814 23.0293 11.4361 24.1746C10.2907 25.32 9.71427 26.7611 9.71427 28.4905C9.71427 30.22 10.2907 31.6611 11.4361 32.8065Z" fill="#002300"/>
@@ -54,29 +54,18 @@
 						</a>
 						<div class="nav__menu" id="mainmenu" aria-labelledby="menutrigger">
 							<ul id="nav-main" class="medium-horizontal menu" data-responsive-menu="accordion medium-dropdown">
-								<li class="menu-item menu-item-type-post_type menu-item-object-page">
-									<a href="https://greenchainnh.nl/over-ons/" role="menuitem" tabindex="0" title="Over ons">Over ons</a>
-								</li>
-								<li class="menu-item menu-item-type-post_type menu-item-object-page">
-									<a href="https://greenchainnh.nl/agenda/" role="menuitem" tabindex="0" title="Agenda">Agenda</a>
-								</li>
-								<li class="menu-item menu-item-type-post_type menu-item-object-page">
-									<a href="https://greenchainnh.nl/projecten/" role="menuitem" tabindex="0" title="Projecten">Projecten</a>
-								</li>
-								<li class="menu-item menu-item-type-post_type menu-item-object-page">
-									<a href="https://greenchainnh.nl/actueel/" role="menuitem" tabindex="0" title="Actueel">Actueel</a>
-								</li>
-								<li class="menu-item menu-item-type-post_type menu-item-object-page">
-									<a href="https://greenchainnh.nl/partner/" role="menuitem" tabindex="0" title="Partner">Partner</a>
-								</li>
 								<li class="menu-item menu-item-type-custom menu-item-object-custom">
-									<a href="#contact" role="menuitem" tabindex="0" title="Contact">Contact</a>
+									<a href="#/" role="menuitem" tabindex="0" title="Activiteiten">Activiteiten</a>
 								</li>
 							</ul>
-							<a href="https://dashboard.greenchainnh.nl/login/" class="button is-style-primary light-green m-0 hide-for-medium" role="menuitem">Greenchain dashboard</a>
+							<div class="nav__actions hide-for-medium">
+								<a href="#/inloggen" class="button is-style-primary" role="menuitem">Inloggen</a>
+								<a href="https://greenchainnh.nl" class="button is-style-ghost" role="menuitem" title="Naar greenchainnh.nl (verlaat deze site)" aria-label="Terug naar Greenchain, verlaat deze site">Terug naar Greenchain <span aria-hidden="true">&#8599;</span></a>
+							</div>
 						</div>
 						<div class="nav__right">
-							<a href="https://dashboard.greenchainnh.nl/login/" class="button is-style-primary m-0 show-for-medium" role="menuitem">Greenchain dashboard</a>
+							<a href="https://greenchainnh.nl" class="button is-style-ghost m-0 show-for-medium" role="menuitem" title="Naar greenchainnh.nl (verlaat deze site)" aria-label="Terug naar Greenchain, verlaat deze site">Terug naar Greenchain <span aria-hidden="true">&#8599;</span></a>
+							<a href="#/inloggen" class="button is-style-primary m-0 show-for-medium" role="menuitem">Inloggen</a>
 						</div>
 						<button id="menutrigger" class="nav__button hide-for-xlarge" role="button" aria-expanded="false" aria-haspopup="true" aria-controls="mainmenu">Menu</button>
 					</div>
