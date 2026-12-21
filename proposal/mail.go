@@ -5,9 +5,11 @@ import (
 	"crypto/x509"
 	"errors"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -49,10 +51,10 @@ func (config Config) check() (problems []string, configured bool) {
 	return problems, configured
 }
 
-// send delivers a plain text mail over TLS: from the start on port 465,
+// send delivers a mail with a plain text and an HTML version over TLS: from the start on port 465,
 // otherwise with STARTTLS. Only a server on this machine may do without.
 // Callers must keep CR and LF out of replyTo and subject.
-func (config Config) send(replyTo, subject, body string) error {
+func (config Config) send(replyTo, subject, text, html string) error {
 	address := net.JoinHostPort(config.Host, config.Port)
 	tlsConfig := &tls.Config{ServerName: config.Host, RootCAs: config.roots}
 	dialer := &net.Dialer{Timeout: smtpTimeout}
@@ -109,29 +111,29 @@ func (config Config) send(replyTo, subject, body string) error {
 	// Long subjects are several encoded words; put each on its own line.
 	subject = strings.ReplaceAll(mime.QEncoding.Encode("utf-8", subject), "?= =?", "?=\r\n =?")
 
-	message := strings.Join([]string{
+	parts := multipart.NewWriter(writer)
+	header := strings.Join([]string{
 		"From: " + config.From,
 		"To: " + config.To,
 		"Reply-To: " + replyTo,
 		"Subject: " + subject,
 		"Date: " + time.Now().Format(time.RFC1123Z),
 		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=utf-8",
-		"Content-Transfer-Encoding: quoted-printable",
+		"Content-Type: multipart/alternative; boundary=" + parts.Boundary(),
 		"", "",
 	}, "\r\n")
 
-	if _, err := writer.Write([]byte(message)); err != nil {
+	if _, err := writer.Write([]byte(header)); err != nil {
 		return err
 	}
 
-	// Quoted-printable keeps lines within what mail servers accept.
-	encoder := quotedprintable.NewWriter(writer)
-	if _, err := encoder.Write([]byte(body)); err != nil {
-		return err
-	}
-
-	if err := errors.Join(encoder.Close(), writer.Close()); err != nil {
+	// Mail clients show the last version they understand.
+	if err := errors.Join(
+		writePart(parts, "text/plain", text),
+		writePart(parts, "text/html", html),
+		parts.Close(),
+		writer.Close(),
+	); err != nil {
 		return err
 	}
 
@@ -140,6 +142,22 @@ func (config Config) send(replyTo, subject, body string) error {
 	_ = client.Quit()
 
 	return nil
+}
+
+// writePart adds body as quoted-printable, which keeps lines within what mail servers accept.
+func writePart(parts *multipart.Writer, contentType, body string) error {
+	part, err := parts.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {contentType + "; charset=utf-8"},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	if err != nil {
+		return err
+	}
+
+	encoder := quotedprintable.NewWriter(part)
+	_, err = encoder.Write([]byte(body))
+
+	return errors.Join(err, encoder.Close())
 }
 
 func isLoopback(host string) bool {

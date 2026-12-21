@@ -8,7 +8,7 @@ import (
 	"io"
 	"maps"
 	"mime"
-	"mime/quotedprintable"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -180,6 +180,20 @@ func testConfig(port string, roots *x509.CertPool) Config {
 	return Config{Host: "127.0.0.1", Port: port, User: "u", Password: "secret", From: "a@example.test", To: "b@example.test", roots: roots}
 }
 
+func TestRenderEscapes(t *testing.T) {
+	_, html, err := render(proposalInput(map[string]string{
+		"description": "<script>x</script>\nregel twee",
+		"url":         "https://example.test/a\"onmouseover=\"x",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(html, "<script>") || strings.Contains(html, `"onmouseover="`) || !strings.Contains(html, "<br>") {
+		t.Errorf("not escaped:\n%s", html)
+	}
+}
+
 func TestSend(t *testing.T) {
 	title := strings.Repeat("Bloemenkwekerij één ", 9)
 	text := strings.Repeat("x", 2000) + "\n.\nklaar é"
@@ -189,7 +203,7 @@ func TestSend(t *testing.T) {
 		config := testConfig(server.port, roots)
 		config.implicitTLS = mode == "tls"
 
-		if err := config.send("sam@example.test", title, text); err != nil {
+		if err := config.send("sam@example.test", title, text, "<p>é</p>"); err != nil {
 			t.Fatalf("%s: %v", mode, err)
 		}
 
@@ -209,7 +223,27 @@ func TestSend(t *testing.T) {
 		}
 
 		subject, _ := new(mime.WordDecoder).DecodeHeader(message.Header.Get("Subject"))
-		body, _ := io.ReadAll(quotedprintable.NewReader(message.Body))
+		_, params, err := mime.ParseMediaType(message.Header.Get("Content-Type"))
+		if err != nil {
+			t.Fatalf("%s: %v", mode, err)
+		}
+
+		// NextPart undoes quoted-printable.
+		parts := multipart.NewReader(message.Body, params["boundary"])
+		read := func() []byte {
+			part, err := parts.NextPart()
+			if err != nil {
+				t.Fatalf("%s: %v", mode, err)
+			}
+			content, _ := io.ReadAll(part)
+
+			return content
+		}
+		body, html := read(), read()
+
+		if string(html) != "<p>é</p>" {
+			t.Errorf("%s: html %q", mode, html)
+		}
 
 		// The fake server does not undo dot stuffing, hence "..".
 		if subject != title || strings.TrimSpace(string(body)) != strings.Replace(text, "\n.\n", "\n..\n", 1) {
@@ -223,7 +257,7 @@ func TestNoClearTextOffThisMachine(t *testing.T) {
 	config := testConfig(server.port, roots)
 	config.Host = "0.0.0.0" // reaches the test server but is not a loopback address
 
-	if err := config.send("sam@example.test", "s", "b"); err == nil {
+	if err := config.send("sam@example.test", "s", "b", "b"); err == nil {
 		t.Fatal("sent without TLS")
 	}
 
