@@ -1268,3 +1268,35 @@ body::before {
         visibility: hidden;
     }
 }
+
+#logout[hidden] {
+    display: none;
+}
+
+.nav__logout {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nav__logout:hover {
+    color: #1dbcef;
+}
+
+@media print, screen and (max-width: 87.49875em) {
+    .nav__logout {
+        color: #fff;
+        font-size: 1rem;
+    }
+}
+
+@media print, screen and (min-width: 87.5em) {
+    .nav__menu ul li {
+        padding: 0 8px;
+    }
+}

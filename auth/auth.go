@@ -124,6 +124,20 @@ func (authenticator *Auth) Login(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"token": token})
 }
 
+func (authenticator *Auth) Logout(ctx *gin.Context) {
+	token := strings.TrimPrefix(ctx.GetHeader("Authorization"), "Bearer ")
+
+	err := authenticator.db.WithContext(ctx.Request.Context()).
+		Where(map[string]any{"token_hash": hashToken(token)}).Delete(&db.Session{}).Error
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log out"})
+
+		return
+	}
+
+	ctx.Status(http.StatusNoContent)
+}
+
 // HashPassword returns the bcrypt hash to put in GREENPORT_PASSWORD_HASH.
 func HashPassword(password string) (string, error) {
 	if len(password) < MinPassword {

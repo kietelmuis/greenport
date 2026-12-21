@@ -46,6 +46,7 @@ func main() {
 		api.GET("/activities/:id", activities.Get)
 		api.GET("/activities/:id/related", activities.Related)
 		api.POST("/login", authenticator.Login)
+		api.POST("/logout", authenticator.Require(), authenticator.Logout)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 
