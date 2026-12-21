@@ -1,5 +1,5 @@
 // Package proposal lets anyone propose a new activity; the answers are mailed to
-// the project owner and nothing is stored.
+// the project owner, who can confirm it into the catalogue from that mail.
 package proposal
 
 import (
@@ -15,7 +15,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"greenport/db"
+
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 const (
@@ -52,13 +55,14 @@ var fields = []field{
 type Handler struct {
 	config  Config
 	enabled bool
+	db      *gorm.DB
 	mu      sync.Mutex
 	sent    map[string][]time.Time
 }
 
 // NewHandler creates the HTTP handlers for proposals. The form stays disabled
 // until every mail setting is usable.
-func NewHandler(config Config) *Handler {
+func NewHandler(config Config, database *gorm.DB) *Handler {
 	problems, configured := config.check()
 	if configured && len(problems) > 0 {
 		log.Printf("proposal form disabled, missing or invalid: %s", strings.Join(problems, ", "))
@@ -66,7 +70,16 @@ func NewHandler(config Config) *Handler {
 
 	config.implicitTLS = config.Port == "465"
 
-	return &Handler{config: config, enabled: len(problems) == 0, sent: map[string][]time.Time{}}
+	config.PublicURL = strings.TrimRight(config.PublicURL, "/")
+	if !validURL(config.PublicURL) {
+		if len(problems) == 0 {
+			log.Print("GREENPORT_PUBLIC_URL is missing or invalid: proposal mails have no confirm button")
+		}
+
+		config.PublicURL = ""
+	}
+
+	return &Handler{config: config, enabled: len(problems) == 0, db: database, sent: map[string][]time.Time{}}
 }
 
 // Status tells the frontend whether the form is available.
@@ -118,12 +131,7 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 		return
 	}
 
-	text, html, err := render(values)
-	if err == nil {
-		err = handler.config.send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
-	}
-
-	if err != nil {
+	if err := handler.deliver(values); err != nil {
 		_ = ctx.Error(err)
 		reject(ctx, http.StatusBadGateway, "het versturen is mislukt, probeer het later opnieuw")
 
@@ -131,6 +139,34 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// deliver mails a proposal, keeping a copy to confirm when the site has an address.
+func (handler *Handler) deliver(values map[string]string) error {
+	var token string
+	links := map[string]string{}
+
+	if handler.config.PublicURL != "" {
+		var err error
+		if token, err = handler.keep(values); err != nil {
+			return err
+		}
+
+		links["confirm_link"] = handler.config.PublicURL + "/#/voorstel/" + token
+		links["form_link"] = handler.config.PublicURL + "/#/activiteit-voorstellen"
+	}
+
+	text, html, err := render(values, links)
+	if err == nil {
+		err = handler.config.send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
+	}
+
+	if err != nil && token != "" {
+		// Nobody got the link, so the copy is of no use.
+		handler.db.Delete(&db.Proposal{TokenHash: hashToken(token)})
+	}
+
+	return err
 }
 
 // validate trims and checks the input and returns the clean values, or a message when it is invalid.

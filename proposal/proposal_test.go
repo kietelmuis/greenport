@@ -59,14 +59,14 @@ func TestValidate(t *testing.T) {
 func TestDisabledUnlessComplete(t *testing.T) {
 	complete := Config{Host: "mail.example.test", Port: "465", User: "u", Password: "p", From: "a@example.test", To: "b@example.test"}
 
-	if handler := NewHandler(complete); !handler.enabled || !handler.config.implicitTLS {
+	if handler := NewHandler(complete, nil); !handler.enabled || !handler.config.implicitTLS {
 		t.Error("complete config on port 465 should be enabled with implicit TLS")
 	}
 
 	incomplete := complete
 	incomplete.Password, incomplete.To = "", "nobody"
 
-	if NewHandler(incomplete).enabled {
+	if NewHandler(incomplete, nil).enabled {
 		t.Error("incomplete config should be disabled")
 	}
 
@@ -184,7 +184,7 @@ func TestRenderEscapes(t *testing.T) {
 	_, html, err := render(proposalInput(map[string]string{
 		"description": "<script>x</script>\nregel twee",
 		"url":         "https://example.test/a\"onmouseover=\"x",
-	}))
+	}), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func TestSubmitRateLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	server, roots := startSMTP(t, "plain")
-	handler := NewHandler(testConfig(server.port, nil))
+	handler := NewHandler(testConfig(server.port, nil), nil)
 	handler.config.roots = roots
 
 	router := gin.New()

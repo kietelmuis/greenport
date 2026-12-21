@@ -110,6 +110,12 @@ GREENPORT_PROPOSAL_TO=owner@example.org
 name. While a setting is missing or invalid the form says it is not available;
 if only some are set, the server names the others in a warning at startup.
 
+Set `GREENPORT_PUBLIC_URL` to the address of the site to get a confirm button
+in the mail. The proposal is then stored until it is confirmed, for at most 30
+days. The button opens a page on the site; confirming there adds the activity,
+including the contact person and email, and the organizer if it is new. Anyone
+who has the mail can confirm, without logging in.
+
 Port 465 uses TLS from the start. Other ports, such as 587, must offer
 STARTTLS; only a mail server on `localhost` may be used without encryption.
 

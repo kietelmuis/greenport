@@ -38,7 +38,7 @@ func Connect(dataSource string) *gorm.DB {
 	err = database.Transaction(func(transaction *gorm.DB) error {
 		return transaction.AutoMigrate(
 			&Organizer{}, &TargetGroup{}, &SubTargetGroup{}, &Theme{}, &FormatType{},
-			&DurationBucket{}, &Activity{}, &Session{},
+			&DurationBucket{}, &Activity{}, &Session{}, &Proposal{},
 		)
 	})
 	if err != nil {

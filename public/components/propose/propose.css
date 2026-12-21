@@ -135,3 +135,35 @@
     height: 1px;
     overflow: hidden;
 }
+
+.propose__review {
+    display: grid;
+    gap: var(--s);
+    margin: 0;
+    padding: var(--m);
+    background: var(--color-white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.propose__review dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-placeholder);
+}
+
+.propose__review dd {
+    margin: var(--xxs) 0 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.propose__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s);
+}
