@@ -43,7 +43,9 @@ func main() {
 		Password: os.Getenv("GREENPORT_SMTP_PASSWORD"),
 		From:     os.Getenv("GREENPORT_SMTP_FROM"),
 		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
-	})
+
+		PublicURL: os.Getenv("GREENPORT_PUBLIC_URL"),
+	}, database)
 
 	router := gin.Default()
 	_ = router.SetTrustedProxies(nil)
@@ -57,6 +59,8 @@ func main() {
 		api.POST("/login", authenticator.Login)
 		api.GET("/proposals", proposals.Status)
 		api.POST("/proposals", proposals.Submit)
+		api.POST("/proposals/review", proposals.Review)
+		api.POST("/proposals/confirm", proposals.Confirm)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 

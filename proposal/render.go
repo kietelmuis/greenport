@@ -3,6 +3,7 @@ package proposal
 import (
 	_ "embed"
 	"html/template"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -21,7 +22,7 @@ var mailTemplate = template.Must(template.New("mail").Option("missingkey=zero").
 }).Parse(mailHTML))
 
 // render returns the mail body as plain text and as HTML.
-func render(values map[string]string) (string, string, error) {
+func render(values, links map[string]string) (string, string, error) {
 	var text, html strings.Builder
 
 	for _, item := range fields {
@@ -30,7 +31,13 @@ func render(values map[string]string) (string, string, error) {
 		}
 	}
 
-	err := mailTemplate.Execute(&html, values)
+	if links["confirm_link"] != "" {
+		text.WriteString("Bevestigen en plaatsen:\n" + links["confirm_link"] + "\n")
+	}
+
+	data := maps.Clone(values)
+	maps.Copy(data, links)
+	err := mailTemplate.Execute(&html, data)
 
 	return text.String(), html.String(), err
 }

@@ -33,7 +33,7 @@ function TextField({ name, label, hint, rows, required, ...input }) {
 }
 
 /** End state of the page: a message with a way back to the catalogue. */
-function Panel({ icon, title, children }) {
+export function Panel({ icon, title, href = "#/", action = "Naar alle activiteiten", children }) {
     const heading = useRef();
 
     useEffect(() => {
@@ -46,7 +46,7 @@ function Panel({ icon, title, children }) {
 			${icon && html`<${Icon} className="propose__icon" name=${icon} />`}
 			<h2 ref=${heading} tabindex="-1">${title}</h2>
 			<p>${children}</p>
-			<a class="button" href="#/">Naar alle activiteiten</a>
+			<a class="button" href=${href}>${action}</a>
 		</div>`;
 }
 
@@ -164,7 +164,7 @@ export function Propose({ enabled, filterOptions }) {
 				<label>Niet invullen<input name="leave_empty" tabindex="-1" autocomplete="off" /></label>
 			</div>
 			<div class="propose__footer">
-				<p class="propose__note">Je antwoorden worden per e-mail verstuurd en niet op de website opgeslagen.</p>
+				<p class="propose__note">Na goedkeuring komt de activiteit op de website, inclusief contactpersoon en e-mailadres.</p>
 				<button class="button edit__submit" type="submit" disabled=${isSending} aria-busy=${isSending ? "true" : null}>
 					<${Icon} className="edit__submit-icon" name="check" />
 					<span>${isSending ? "Versturen…" : "Voorstel versturen"}</span>

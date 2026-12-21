@@ -20,6 +20,8 @@ const smtpTimeout = 15 * time.Second
 // Config holds the mail server settings and the address that receives proposals.
 type Config struct {
 	Host, Port, User, Password, From, To string
+	// PublicURL is where the site is reachable; without it mails have no confirm button.
+	PublicURL string
 
 	implicitTLS bool
 	roots       *x509.CertPool // nil means the system roots

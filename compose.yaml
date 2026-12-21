@@ -17,6 +17,7 @@ services:
             GREENPORT_SMTP_PASSWORD: "${GREENPORT_SMTP_PASSWORD:-}"
             GREENPORT_SMTP_FROM: "${GREENPORT_SMTP_FROM:-}"
             GREENPORT_PROPOSAL_TO: "${GREENPORT_PROPOSAL_TO:-}"
+            GREENPORT_PUBLIC_URL: "${GREENPORT_PUBLIC_URL:-}"
         restart: unless-stopped
 
 volumes:

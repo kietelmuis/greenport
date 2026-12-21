@@ -3,6 +3,7 @@ import { fetchJson, getActivity, getToken } from "./shared/data.js";
 import { Detail } from "./activity/detail.js";
 import { Edit } from "./edit/edit.js";
 import { Propose } from "./propose/propose.js";
+import { Review } from "./propose/review.js";
 import { List } from "./activities/list.js";
 import { Forgot, Signin } from "./signin/signin.js";
 import { prefersReducedMotion } from "./shared/ui.js";
@@ -32,6 +33,7 @@ async function route() {
     const hash = location.hash;
     const match = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
     const editing = !!match?.[2];
+    const reviewToken = hash.match(/^#\/voorstel\/(\w+)$/)?.[1];
 
     if (editing && !getToken()) {
         location.hash = "#/inloggen";
@@ -60,6 +62,7 @@ async function route() {
 
     if (proposing)
         view = html`<${Propose} enabled=${proposeData[0]?.enabled} filterOptions=${proposeData[1]} />`;
+    else if (reviewToken) view = html`<${Review} token=${reviewToken} />`;
     else if (AuthPage) view = html`<${AuthPage} />`;
     else if (editing && activity)
         view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
