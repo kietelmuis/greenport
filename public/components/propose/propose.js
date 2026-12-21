@@ -2,6 +2,7 @@ import { html, useEffect, useRef, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
 import { Select } from "../edit/edit.js";
 import { BackLink, Icon } from "../shared/ui.js";
+import { solveChallenge } from "./challenge.js";
 
 const FAILED = "Versturen is mislukt. Je antwoorden staan er nog, probeer het zo opnieuw.";
 
@@ -112,7 +113,9 @@ export function Propose({ enabled, filterOptions }) {
         setIsSending(true);
 
         try {
-            await sendJson("POST", "proposals", body, ERRORS);
+            // Browsers only hash on https and localhost.
+            if (!crypto.subtle) throw new Error("Versturen kan alleen via een beveiligde verbinding (https).");
+            await sendJson("POST", "proposals", { ...body, ...(await solveChallenge()) }, ERRORS);
             setSent(true);
         } catch (error) {
             // fetch throws a TypeError when the server cannot be reached.

@@ -14,9 +14,11 @@ import (
 	"net/http/httptest"
 	"net/mail"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -266,6 +268,41 @@ func TestNoClearTextOffThisMachine(t *testing.T) {
 	}
 }
 
+func solve(handler *Handler) (string, string) {
+	challenge := handler.newChallenge(time.Now().Add(time.Minute))
+
+	for number := 0; ; number++ {
+		if nonce := strconv.Itoa(number); zeroBits(challenge, nonce) >= challengeBits {
+			return challenge, nonce
+		}
+	}
+}
+
+func TestChallenge(t *testing.T) {
+	handler := NewHandler(Config{}, nil)
+	challenge, nonce := solve(handler)
+
+	other := NewHandler(Config{}, nil)
+	if other.solved(challenge, nonce) || handler.solved(challenge+"0", nonce) || handler.solved("", "") {
+		t.Error("accepted a challenge we did not sign")
+	}
+
+	if !handler.solved(challenge, nonce) || handler.solved(challenge, nonce) {
+		t.Error("a solution should work exactly once")
+	}
+
+	expired := handler.newChallenge(time.Now().Add(-time.Second))
+	for number := 0; ; number++ {
+		if answer := strconv.Itoa(number); zeroBits(expired, answer) >= challengeBits {
+			if handler.solved(expired, answer) {
+				t.Error("accepted an expired challenge")
+			}
+
+			break
+		}
+	}
+}
+
 func TestSubmitRateLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
@@ -277,6 +314,8 @@ func TestSubmitRateLimit(t *testing.T) {
 	router.POST("/", handler.Submit)
 
 	submit := func(address string, input map[string]string) int {
+		input = maps.Clone(input)
+		input["challenge"], input["nonce"] = solve(handler)
 		body, _ := json.Marshal(input)
 		request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(body)))
 		request.Header.Set("Content-Type", "application/json")

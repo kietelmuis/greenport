@@ -3,6 +3,7 @@
 package proposal
 
 import (
+	"crypto/rand"
 	"log"
 	"net/http"
 	"net/mail"
@@ -58,6 +59,8 @@ type Handler struct {
 	db      *gorm.DB
 	mu      sync.Mutex
 	sent    map[string][]time.Time
+	secret  []byte               // signs challenges; new at every start
+	used    map[string]time.Time // solved challenges, until they expire
 }
 
 // NewHandler creates the HTTP handlers for proposals. The form stays disabled
@@ -79,7 +82,8 @@ func NewHandler(config Config, database *gorm.DB) *Handler {
 		config.PublicURL = ""
 	}
 
-	return &Handler{config: config, enabled: len(problems) == 0, db: database, sent: map[string][]time.Time{}}
+	return &Handler{config: config, enabled: len(problems) == 0, db: database, sent: map[string][]time.Time{},
+		secret: []byte(rand.Text()), used: map[string]time.Time{}}
 }
 
 // Status tells the frontend whether the form is available.
@@ -121,6 +125,12 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 	values, message := validate(input)
 	if message != "" {
 		reject(ctx, http.StatusBadRequest, message)
+
+		return
+	}
+
+	if !handler.solved(input["challenge"], input["nonce"]) {
+		reject(ctx, http.StatusForbidden, "de robotcontrole is mislukt, probeer het opnieuw")
 
 		return
 	}
