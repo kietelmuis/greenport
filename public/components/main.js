@@ -72,6 +72,7 @@ async function route() {
 
     let title = "Activiteiten";
     if (proposing) title = "Activiteit voorstellen";
+    else if (reviewToken) title = "Nieuw voorstel";
     else if (hash === "#/inloggen") title = "Inloggen";
     else if (hash === "#/wachtwoord-vergeten") title = "Wachtwoord vergeten";
     else if (match) title = activity?.title ?? "Activiteit niet gevonden";
