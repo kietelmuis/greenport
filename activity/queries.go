@@ -113,6 +113,7 @@ func checkReferences(query *gorm.DB, activity db.Activity) error {
 		model any
 		id    *int64
 	}{
+		{&db.Organizer{}, activity.OrganizerID},
 		{&db.TargetGroup{}, &activity.TargetGroupID},
 		{&db.Theme{}, &activity.ThemeID},
 		{&db.FormatType{}, &activity.FormatTypeID},
@@ -138,15 +139,15 @@ func checkReferences(query *gorm.DB, activity db.Activity) error {
 	return nil
 }
 
-// update saves the editable fields of an activity owned by organizerID.
-// It returns gorm.ErrRecordNotFound if there is no such activity for that organizer.
-func update(query *gorm.DB, activity db.Activity, organizerID int64) error {
+// update saves the editable fields of an activity.
+// It returns gorm.ErrRecordNotFound if there is no such activity.
+func update(query *gorm.DB, activity db.Activity) error {
 	if err := checkReferences(query, activity); err != nil {
 		return err
 	}
 
 	result := query.Model(&db.Activity{}).
-		Where(map[string]any{"id": activity.ID, "organizer_id": organizerID}).
+		Where(map[string]any{"id": activity.ID}).
 		Select(
 			"title", "description", "requirements", "prerequisites", "language_code",
 			"url", "contact_person", "contact_email", "organizer_id", "target_group_id",
