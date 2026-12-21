@@ -1,3 +1,133 @@
+.propose {
+    max-width: 52rem;
+    margin-inline: auto;
+}
+
+.propose__form {
+    display: grid;
+    gap: var(--s);
+}
+
+.propose .edit__main {
+    padding: var(--m);
+    gap: var(--s);
+    box-shadow: var(--shadow-card);
+}
+
+.propose h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--gc-dark);
+}
+
+.propose .edit__row {
+    align-items: start;
+}
+
+.form__required {
+    margin-left: var(--xxs);
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--color-placeholder);
+}
+
+.form__hint {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--color-placeholder);
+}
+
+.propose input:focus-visible,
+.propose textarea:focus-visible,
+.propose .dd__button:focus-visible,
+.propose__panel .button:focus-visible {
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 2px;
+}
+
+.dd--invalid .dd__button {
+    border-color: #b00020;
+}
+
+.dd--invalid .dd__button:focus {
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 2px;
+}
+
+.propose__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s);
+}
+
+.propose__note {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-placeholder);
+}
+
+.propose__footer .edit__error {
+    flex-basis: 100%;
+    text-align: right;
+}
+
+.propose__footer .edit__error:empty {
+    display: none;
+}
+
+@media (max-width: 39.99875em) {
+    .propose__footer .edit__submit {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .propose__footer .edit__error {
+        text-align: center;
+    }
+}
+
+.propose__panel {
+    display: grid;
+    justify-items: center;
+    gap: var(--s);
+    padding: var(--l) var(--m);
+    text-align: center;
+    background: var(--color-white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.propose__panel h2 {
+    font-size: 1.5rem;
+}
+
+.propose__panel h2:focus {
+    outline: none;
+}
+
+.propose__panel p {
+    margin: 0;
+    max-width: 32rem;
+}
+
+.propose__icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--color-light);
+}
+
+.propose__icon svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
 .propose__trap {
     position: absolute;
     left: -10000px;

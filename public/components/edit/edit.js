@@ -3,7 +3,7 @@ import { cacheActivities, sendJson } from "../shared/data.js";
 import { BackLink, Icon, Switch } from "../shared/ui.js";
 
 /** Custom dropdown with keyboard support; the value is submitted through a hidden input. */
-export function Select({ name, label, items, current, required }) {
+export function Select({ name, label, items, current, required, mark, invalid }) {
     const options = [
         { id: "", name: required ? "— kies —" : "— geen —" },
         ...items,
@@ -12,6 +12,8 @@ export function Select({ name, label, items, current, required }) {
     const [open, setOpen] = useState(false);
     const button = useRef();
     const list = useRef();
+    const selected = options.find((option) => option.value === value)?.name;
+    const showInvalid = invalid && !value;
 
     useEffect(() => {
         if (open)
@@ -55,11 +57,11 @@ export function Select({ name, label, items, current, required }) {
 
     return html`
 		<div class="form__field">
-			${label}
-			<div class="dd" onfocusout=${(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}>
+			<span>${label}${mark}</span>
+			<div class=${showInvalid ? "dd dd--invalid" : "dd"} onfocusout=${(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}>
 				<input type="hidden" name=${name} value=${value} />
-				<button ref=${button} type="button" class="dd__button" aria-haspopup="listbox" aria-expanded=${String(open)} aria-label=${label} onClick=${() => setOpen(!open)} onKeyDown=${onButtonKey}>
-					<span class="dd__value">${options.find((option) => option.value === value)?.name}</span>
+				<button ref=${button} type="button" class="dd__button" aria-haspopup="listbox" aria-expanded=${String(open)} aria-label=${`${label}${mark ? " (verplicht)" : ""}: ${selected}`} aria-describedby=${showInvalid ? `${name}-error` : null} onClick=${() => setOpen(!open)} onKeyDown=${onButtonKey}>
+					<span class="dd__value">${selected}</span>
 					<${Icon} className="dd__chevron" name="down" />
 				</button>
 				<ul ref=${list} class="dd__list" role="listbox" hidden=${!open}>
@@ -69,6 +71,7 @@ export function Select({ name, label, items, current, required }) {
                     )}
 				</ul>
 			</div>
+			${showInvalid && html`<small class="edit__error" id=${`${name}-error`}>Maak een keuze.</small>`}
 		</div>`;
 }
 

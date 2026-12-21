@@ -1,111 +1,175 @@
-import { html, useState } from "../preact.js";
+import { html, useEffect, useRef, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
-import { Field, Select } from "../edit/edit.js";
+import { Select } from "../edit/edit.js";
 import { BackLink, Icon } from "../shared/ui.js";
 
+const FAILED = "Versturen is mislukt. Je antwoorden staan er nog, probeer het zo opnieuw.";
+
 const ERRORS = {
-    429: "Je hebt te veel voorstellen verstuurd. Probeer het later opnieuw.",
-    502: "Versturen is mislukt. Je antwoorden zijn bewaard, probeer het zo opnieuw.",
+    429: "Je hebt te veel voorstellen verstuurd. Probeer het over een uur opnieuw.",
+    502: FAILED,
     503: "Het formulier is op dit moment niet beschikbaar.",
 };
+
+const MARK = html` <small class="form__required" aria-hidden="true">verplicht</small>`;
+
+function TextField({ name, label, hint, rows, required, ...input }) {
+    const id = `propose-${name}`;
+    const props = {
+        id,
+        name,
+        required,
+        maxlength: rows ? 4000 : 200,
+        "aria-describedby": hint ? `${id}-hint` : null,
+        ...input,
+    };
+
+    return html`
+		<div class="form__field">
+			<label for=${id}>${label}${required && MARK}</label>
+			${rows ? html`<textarea rows=${rows} ...${props}></textarea>` : html`<input ...${props} />`}
+			${hint && html`<small class="form__hint" id=${`${id}-hint`}>${hint}</small>`}
+		</div>`;
+}
+
+/** End state of the page: a message with a way back to the catalogue. */
+function Panel({ icon, title, children }) {
+    const heading = useRef();
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+        heading.current.focus({ preventScroll: true });
+    }, []);
+
+    return html`
+		<div class="propose__panel">
+			${icon && html`<${Icon} className="propose__icon" name=${icon} />`}
+			<h2 ref=${heading} tabindex="-1">${title}</h2>
+			<p>${children}</p>
+			<a class="button" href="#/">Naar alle activiteiten</a>
+		</div>`;
+}
 
 /** Public form to propose an activity; it is mailed to the project owner. */
 export function Propose({ enabled, filterOptions }) {
     const [error, setError] = useState("");
+    const [missing, setMissing] = useState([]);
     const [isSending, setIsSending] = useState(false);
     const [sent, setSent] = useState(false);
 
-    const header = html`
-		<header class="detail__hero">
-			<${BackLink} href="#/">Terug naar alle activiteiten<//>
-			<h1>Activiteit voorstellen</h1>
-			<p class="detail__org">Mist je activiteit in de catalogus? Vul dit formulier in, dan beoordeelt de projecteigenaar je voorstel.</p>
-		</header>`;
+    const page = (content) => html`
+		<div class="edit propose">
+			<header class="detail__hero">
+				<${BackLink} href="#/">Terug naar alle activiteiten<//>
+				<h1>Activiteit voorstellen</h1>
+				<p class="detail__org">Mist je activiteit in de catalogus? Stel hem hier voor, een account is niet nodig.</p>
+			</header>
+			${content}
+		</div>`;
+
+    if (enabled === false)
+        return page(html`
+			<${Panel} title="Voorstellen kan nu even niet">
+				Het formulier is op dit moment niet beschikbaar. Probeer het later opnieuw.
+			<//>`);
 
     if (!enabled || !filterOptions)
-        return html`
-			<div class="edit">
-				${header}
-				<p class="empty" role="status">${enabled ? "Kon de keuzelijsten niet laden." : "Het formulier voor het voorstellen van activiteiten is op dit moment niet beschikbaar."}</p>
-			</div>`;
+        return page(html`
+			<${Panel} title="Het formulier kon niet laden">
+				Controleer je verbinding en laad de pagina opnieuw.
+			<//>`);
 
     if (sent)
-        return html`
-			<div class="edit">
-				${header}
-				<p class="empty" role="status">Bedankt! Je voorstel is verstuurd. We nemen contact met je op via het opgegeven e-mailadres.</p>
-			</div>`;
+        return page(html`
+			<${Panel} icon="check" title="Bedankt, je voorstel is verstuurd">
+				De projecteigenaar beoordeelt het. Je activiteit verschijnt daarom niet meteen in de catalogus.
+			<//>`);
+
+    const select = (name, label, items, required) => {
+        const byName = items.map((item) => ({ id: item.name, name: item.name }));
+
+        return html`<${Select} name=${name} label=${label} items=${byName} required=${required} mark=${required && MARK} invalid=${missing.includes(name)} />`;
+    };
 
     const submit = async (event) => {
         event.preventDefault();
+        const form = event.currentTarget;
+        const body = Object.fromEntries(new FormData(form));
+        const empty = ["target_group", "theme", "format"].filter((name) => !body[name]);
+        setMissing(empty);
+
+        if (empty.length) {
+            setError("Kies een doelgroep, thema en toepassing.");
+            const button = form.elements[empty[0]].parentElement.querySelector("button");
+            button.focus({ preventScroll: true });
+            // Centred, so the fixed navbar does not cover it.
+            button.scrollIntoView({ block: "center" });
+
+            return;
+        }
+
         setError("");
         setIsSending(true);
-        const body = Object.fromEntries(new FormData(event.currentTarget));
 
         try {
             await sendJson("POST", "proposals", body, ERRORS);
             setSent(true);
         } catch (error) {
-            setError(error.message);
+            // fetch throws a TypeError when the server cannot be reached.
+            setError(error instanceof TypeError ? FAILED : error.message);
             setIsSending(false);
         }
     };
 
-    const select = (name, label, items, required) => {
-        const byName = items.map((item) => ({ id: item.name, name: item.name }));
-
-        return html`<${Select} name=${name} label=${label} items=${byName} required=${required} />`;
-    };
-
-    return html`
-		<form class="edit" onSubmit=${submit}>
-			${header}
-			<div class="edit__main">
-				<section class="edit__section">
-					<h3>Activiteit</h3>
-					<${Field} label="Titel"><input name="title" required maxlength="200" /><//>
-					<${Field} label="Beschrijving"><textarea name="description" required rows="6" maxlength="4000"></textarea><//>
-					<${Field} label="Link naar de activiteit"><input name="url" type="url" maxlength="200" /><//>
-				</section>
-				<section class="edit__section">
-					<h3>Organisatie</h3>
-					<div class="edit__row">
-						<${Field} label="Naam organisatie"><input name="organization" required maxlength="200" /><//>
-						<${Field} label="Website organisatie"><input name="website" type="url" maxlength="200" /><//>
-					</div>
-				</section>
-				<section class="edit__section">
-					<h3>Indeling</h3>
+    return page(html`
+		<form class="propose__form" onSubmit=${submit}>
+			<section class="edit__main">
+				<h2>Activiteit</h2>
+				<${TextField} name="title" label="Titel" required />
+				<${TextField} name="description" label="Beschrijving" rows="6" required hint="Wat gaan deelnemers doen en leren? Maximaal 4000 tekens." />
+				<${TextField} name="url" label="Link naar de activiteit" type="url" placeholder="https://" />
+			</section>
+			<section class="edit__main">
+				<h2>Organisatie</h2>
+				<div class="edit__row">
+					<${TextField} name="organization" label="Naam organisatie" required autocomplete="organization" />
+					<${TextField} name="website" label="Website organisatie" type="url" placeholder="https://" />
+				</div>
+			</section>
+			<section class="edit__main">
+				<h2>Indeling</h2>
+				<div class="edit__row">
 					${select("target_group", "Doelgroep", filterOptions.target_groups, true)}
 					${select("sub_target_group", "Sub-doelgroep", filterOptions.sub_target_groups)}
 					${select("theme", "Thema", filterOptions.themes, true)}
 					${select("format", "Toepassing", filterOptions.format_types, true)}
 					${select("duration", "Duur", filterOptions.duration_buckets)}
-				</section>
-				<section class="edit__section">
-					<h3>Vereisten</h3>
-					<div class="edit__row">
-						<${Field} label="Benodigdheden"><textarea name="requirements" maxlength="4000"></textarea><//>
-						<${Field} label="Voorkennis"><textarea name="prerequisites" maxlength="4000"></textarea><//>
-					</div>
-				</section>
-				<section class="edit__section">
-					<h3>Contact</h3>
-					<div class="edit__row">
-						<${Field} label="Contactpersoon"><input name="contact_person" required maxlength="200" autocomplete="name" /><//>
-						<${Field} label="Contact e-mail"><input name="contact_email" type="email" required maxlength="200" autocomplete="email" /><//>
-					</div>
-				</section>
-				<div class="propose__trap" aria-hidden="true">
-					<label>Niet invullen<input name="nickname" tabindex="-1" autocomplete="off" /></label>
 				</div>
+			</section>
+			<section class="edit__main">
+				<h2>Wat is er nodig</h2>
+				<div class="edit__row">
+					<${TextField} name="requirements" label="Benodigdheden" rows="4" hint="Materiaal, ruimte of begeleiding." />
+					<${TextField} name="prerequisites" label="Voorkennis" rows="4" hint="Wat deelnemers al moeten weten." />
+				</div>
+			</section>
+			<section class="edit__main">
+				<h2>Contact</h2>
+				<div class="edit__row">
+					<${TextField} name="contact_person" label="Contactpersoon" required autocomplete="name" />
+					<${TextField} name="contact_email" label="Contact e-mail" type="email" required autocomplete="email" hint="Hierop kunnen we je bereiken over je voorstel." />
+				</div>
+			</section>
+			<div class="propose__trap" aria-hidden="true">
+				<label>Niet invullen<input name="leave_empty" tabindex="-1" autocomplete="off" /></label>
 			</div>
-			<div class="edit__footer">
-				<p class="edit__error" role="alert">${error}</p>
+			<div class="propose__footer">
+				<p class="propose__note">Je antwoorden worden per e-mail verstuurd en niet op de website opgeslagen.</p>
 				<button class="button edit__submit" type="submit" disabled=${isSending} aria-busy=${isSending ? "true" : null}>
 					<${Icon} className="edit__submit-icon" name="check" />
-					<span>${isSending ? "Versturen…" : "Versturen"}</span>
+					<span>${isSending ? "Versturen…" : "Voorstel versturen"}</span>
 				</button>
+				<p class="edit__error" role="alert">${error}</p>
 			</div>
-		</form>`;
+		</form>`);
 }

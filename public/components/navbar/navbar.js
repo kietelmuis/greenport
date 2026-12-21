@@ -16,9 +16,10 @@ for (const link of document.querySelectorAll(
     '.skip-link, .nav__menu a[href^="#"]',
 )) {
     link.addEventListener("click", (event) => {
-        event.preventDefault();
-
         if (link.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
+        if (link.hash.startsWith("#/")) return;
+
+        event.preventDefault();
         document
             .querySelector(link.getAttribute("href"))
             ?.scrollIntoView({ behavior: "smooth" });

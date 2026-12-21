@@ -211,13 +211,17 @@ export function List({ hidden, listVisit }) {
 
     return html` <div id="list-view" hidden=${hidden}>
         <header class="browser__intro header__caption">
-            <h1>Ontdek <span>activiteiten</span></h1>
-            <p>
-                Filter op doelgroep, thema en toepassing en open een activiteit
-                voor de volledige beschrijving en contactpersoon.
-                Mist je activiteit?
-                <a href="#/activiteit-voorstellen">Stel een nieuwe activiteit voor</a>.
-            </p>
+            <div>
+                <h1>Ontdek <span>activiteiten</span></h1>
+                <p>
+                    Filter op doelgroep, thema en toepassing en open een activiteit
+                    voor de volledige beschrijving en contactpersoon.
+                </p>
+            </div>
+            <div class="browser__propose">
+                <span>Mist je activiteit?</span>
+                <a class="button is-style-ghost" href="#/activiteit-voorstellen">Activiteit voorstellen</a>
+            </div>
         </header>
         <div class="browser__layout">
             <aside class="filters" aria-label="Filters">

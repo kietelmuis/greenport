@@ -42,7 +42,7 @@ async function route() {
     const proposing = hash === PROPOSE_HASH;
     const proposeData = proposing
         ? await Promise.all([
-              fetchJson("proposals").catch(() => ({ enabled: false })),
+              fetchJson("proposals").catch(() => null),
               fetchJson("activities/filters").catch(() => null),
           ])
         : null;
@@ -59,7 +59,7 @@ async function route() {
     let view = null;
 
     if (proposing)
-        view = html`<${Propose} enabled=${proposeData[0].enabled} filterOptions=${proposeData[1]} />`;
+        view = html`<${Propose} enabled=${proposeData[0]?.enabled} filterOptions=${proposeData[1]} />`;
     else if (AuthPage) view = html`<${AuthPage} />`;
     else if (editing && activity)
         view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
