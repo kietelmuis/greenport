@@ -7,7 +7,6 @@ const FILTERS = [
     { key: "theme_id", filter: "themes", label: "Thema" },
     { key: "format_type_id", filter: "format_types", label: "Toepassing" },
     { key: "duration_bucket_id", filter: "duration_buckets", label: "Duur" },
-    { key: "organizer_id", filter: "organizers", label: "Organisator" },
 ];
 
 const EMPTY = { search: "", picked: [], page: 1 };
