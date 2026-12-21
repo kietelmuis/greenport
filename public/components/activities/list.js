@@ -192,7 +192,7 @@ export function List({ hidden, listVisit }) {
 
     let cards = null;
     if (error)
-        cards = html`<div class="empty">
+        cards = html`<div class="empty" role="alert">
             Kon activiteiten niet laden (${error}).
         </div>`;
     else if (data && !data.items.length)
@@ -241,9 +241,9 @@ export function List({ hidden, listVisit }) {
                     ${data && html`<${FilterGroups} filters=${data.filters} picked=${query.picked} onToggle=${toggle} />`}
                 </div>
             </aside>
-            <section class="results" aria-live="polite" ref=${resultsRef}>
+            <section class="results" ref=${resultsRef}>
                 <div class="results__bar">
-                    <strong>Resultaten</strong><span id="count">${count}</span>
+                    <strong>Resultaten</strong><span id="count" role="status">${count}</span>
                 </div>
                 <div class="grid">${cards}</div>
                 ${data && html`<${Pager} page=${data.page} total=${data.total} onPage=${goTo} />`}
