@@ -1342,3 +1342,74 @@ body::before {
         padding-inline: var(--nav-inset);
     }
 }
+
+@media (max-width: 87.49875em) {
+    .nav__menu {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        padding-bottom: var(--s);
+        background: #143414 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cg fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9'%3E%3Ccircle cx='185' cy='70' r='39' transform='rotate(51.6 185 70)'/%3E%3Ccircle cx='70' cy='185' r='39' transform='rotate(51.6 70 185)'/%3E%3Ccircle cx='185' cy='300' r='39' transform='rotate(51.6 185 300)'/%3E%3Ccircle cx='300' cy='185' r='39' transform='rotate(51.6 300 185)'/%3E%3C/g%3E%3C/svg%3E") no-repeat right -5rem bottom 6rem / 22rem;
+    }
+
+    .nav__menu:after {
+        content: none;
+    }
+
+    .nav__menu ul {
+        flex-shrink: 0;
+    }
+
+    .nav__menu ul li a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s);
+        padding-block: 0.35em;
+        font-size: clamp(1.4rem, 6.5vw, 2rem);
+        white-space: normal;
+    }
+
+    .nav__menu ul li a::after {
+        content: "\2192";
+        color: var(--color-green);
+    }
+
+    .nav__menu ul li a:hover,
+    .nav__menu ul li a[aria-current="page"] {
+        color: var(--color-green);
+        text-decoration: none;
+    }
+
+    .nav__actions {
+        flex-shrink: 0;
+        margin-top: auto;
+    }
+
+    .menu-open .nav__menu ul li,
+    .menu-open .nav__actions {
+        animation: menu-in 0.45s var(--ease-ios, ease-out) 0.05s backwards;
+    }
+
+    .menu-open .nav__menu ul li:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    .menu-open .nav__actions {
+        animation-delay: 0.16s;
+    }
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-open .nav__menu ul li,
+    .menu-open .nav__actions {
+        animation: none;
+    }
+}
