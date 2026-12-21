@@ -1,8 +1,7 @@
 .detail__hero--image {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--m);
-    align-items: start;
+    overflow: hidden;
+    isolation: isolate;
+    min-height: 20rem;
 }
 
 .detail__bar {
@@ -18,23 +17,34 @@
 }
 
 .detail__image {
-    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
     width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    max-height: 280px;
+    height: 100%;
     object-fit: cover;
-    border-radius: var(--radius);
+}
+
+/* dark enough under the text for white to stay readable on any photo */
+.detail__hero--image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgba(0, 35, 0, 0.93), rgba(0, 35, 0, 0.72) 55%, rgba(0, 35, 0, 0.25));
+}
+
+.detail__hero--image .header__caption {
+    max-width: 40rem;
 }
 
 @media (max-width: 63.99875em) {
     .detail__hero--image {
-        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
     }
 
-    .detail__image {
-        aspect-ratio: 5 / 2;
-        max-height: 200px;
+    .detail__hero--image::after {
+        background: rgba(0, 35, 0, 0.75);
     }
 }
 
