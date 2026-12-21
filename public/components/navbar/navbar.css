@@ -841,6 +841,7 @@ body:before {
     align-items: center;
     -webkit-transition: 0.3s all ease;
     transition: 0.3s all ease;
+    gap: 0.75rem;
 }
 
 .nav__right .button::after,
@@ -1267,4 +1268,8 @@ body::before {
         opacity: 0;
         visibility: hidden;
     }
+}
+
+.nav__menu .button + .button {
+    margin-top: 0.75rem !important;
 }
