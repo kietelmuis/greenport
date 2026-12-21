@@ -27,11 +27,18 @@ func Connect(dataSource string) *gorm.DB {
 
 	connection.SetMaxOpenConns(1)
 
+	// Sessions used to belong to per-organizer editors.
+	if database.Migrator().HasColumn("sessions", "editor_id") {
+		_ = database.Migrator().DropTable("sessions")
+	}
+
+	_ = database.Migrator().DropTable("page_editors")
+
 	// In one transaction, so the seed script never sees a half-created schema.
 	err = database.Transaction(func(transaction *gorm.DB) error {
 		return transaction.AutoMigrate(
 			&Organizer{}, &TargetGroup{}, &SubTargetGroup{}, &Theme{}, &FormatType{},
-			&DurationBucket{}, &Activity{}, &PageEditor{}, &Session{},
+			&DurationBucket{}, &Activity{}, &Session{},
 		)
 	})
 	if err != nil {

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"greenport/activity"
 	"greenport/auth"
 	"greenport/db"
@@ -12,6 +11,16 @@ import (
 )
 
 func main() {
+	loadEnv(".env")
+
+	if len(os.Args) > 1 && os.Args[1] == "hash-password" {
+		if err := hashPassword(); err != nil {
+			log.Fatal(err)
+		}
+
+		return
+	}
+
 	dbPath := os.Getenv("GREENPORT_DB")
 
 	if dbPath == "" {
@@ -20,18 +29,12 @@ func main() {
 
 	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)&_time_format=sqlite")
 
-	if len(os.Args) > 1 && os.Args[1] == "add-editor" {
-		if err := addEditor(context.Background(), database, os.Args[2:]); err != nil {
-			log.Fatal(err)
-		}
-
-		log.Println("page editor added")
-
-		return
+	authenticator, err := auth.New(database, os.Getenv("GREENPORT_EMAIL"), os.Getenv("GREENPORT_PASSWORD_HASH"))
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	activities := activity.NewHandler(database)
-	authenticator := auth.New(database)
 
 	router := gin.Default()
 	_ = router.SetTrustedProxies(nil)
