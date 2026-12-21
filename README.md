@@ -83,6 +83,15 @@ sqlite3 greenport.db "SELECT id, name FROM organizers;"
 `add-editor` creates the schema if needed, but the organizer must already exist
 (load `test.sql` or insert one).
 
+## Proposing activities
+
+Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorstellen>,
+without an account. The answers are mailed to `GREENPORT_PROPOSAL_TO` and
+nothing is stored; the owner adds the activity by hand. The form shows a
+"not available" message until the host, port, sender and recipient are set.
+The server uses STARTTLS when the mail server offers it. A submitter can send
+at most 3 proposals per hour per IP address.
+
 ## Change the database schema
 
 Edit the structs in `db/models.go`. The schema is migrated automatically on
@@ -125,6 +134,7 @@ This setup has no volume: every update starts from a fresh database seeded with
 
 - `main.go` – server setup and routes
 - `activity/` – activity queries and HTTP handlers
+- `proposal/` – public activity proposal form, sent by email
 - `auth/` – editor login and sessions
 - `db/` – database connection and models
 - `public/` – frontend (Preact components, CSS, images)

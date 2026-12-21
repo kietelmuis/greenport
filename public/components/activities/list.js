@@ -215,6 +215,8 @@ export function List({ hidden, listVisit }) {
             <p>
                 Filter op doelgroep, thema en toepassing en open een activiteit
                 voor de volledige beschrijving en contactpersoon.
+                Mist je activiteit?
+                <a href="#/activiteit-voorstellen">Stel een nieuwe activiteit voor</a>.
             </p>
         </header>
         <div class="browser__layout">

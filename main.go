@@ -5,6 +5,7 @@ import (
 	"greenport/activity"
 	"greenport/auth"
 	"greenport/db"
+	"greenport/proposal"
 	"log"
 	"os"
 
@@ -31,6 +32,14 @@ func main() {
 	}
 
 	activities := activity.NewHandler(database)
+	proposals := proposal.NewHandler(proposal.Config{
+		Host:     os.Getenv("GREENPORT_SMTP_HOST"),
+		Port:     os.Getenv("GREENPORT_SMTP_PORT"),
+		User:     os.Getenv("GREENPORT_SMTP_USER"),
+		Password: os.Getenv("GREENPORT_SMTP_PASSWORD"),
+		From:     os.Getenv("GREENPORT_SMTP_FROM"),
+		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
+	})
 	authenticator := auth.New(database)
 
 	router := gin.Default()
@@ -43,6 +52,8 @@ func main() {
 		api.GET("/activities/:id", activities.Get)
 		api.GET("/activities/:id/related", activities.Related)
 		api.POST("/login", authenticator.Login)
+		api.GET("/proposals", proposals.Status)
+		api.POST("/proposals", proposals.Submit)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 

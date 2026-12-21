@@ -3,7 +3,7 @@ import { cacheActivities, sendJson } from "../shared/data.js";
 import { BackLink, Icon, Switch } from "../shared/ui.js";
 
 /** Custom dropdown with keyboard support; the value is submitted through a hidden input. */
-function Select({ name, label, items, current, required }) {
+export function Select({ name, label, items, current, required }) {
     const options = [
         { id: "", name: required ? "— kies —" : "— geen —" },
         ...items,
@@ -72,7 +72,7 @@ function Select({ name, label, items, current, required }) {
 		</div>`;
 }
 
-const Field = ({ label, children }) =>
+export const Field = ({ label, children }) =>
     html`<label class="form__field">${label}${children}</label>`;
 
 /** Saves the form. Throws right away, before any request, when a required choice is missing. */
