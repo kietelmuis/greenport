@@ -24,22 +24,33 @@
 }
 
 .footer__brand {
-    max-width: 22rem;
+    max-width: 28rem;
 }
 
 .footer__brand p {
-    margin: var(--xxs) 0 var(--xs);
-    color: rgba(254, 255, 250, 0.75);
+    margin: 0 0 var(--xs);
 }
 
-.footer__name {
-    font-size: 1.25rem;
+.footer__tagline {
+    font-size: clamp(1.4rem, 3vw, 1.75rem);
     font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.footer__tagline span {
+    background: var(--gradient-brand);
+    background-clip: text;
+    color: transparent;
 }
 
 .footer__brand .footer__name {
-    margin-top: 0;
-    color: var(--gc-white);
+    margin-bottom: var(--xxs);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(254, 255, 250, 0.65);
 }
 
 .footer__nav {
