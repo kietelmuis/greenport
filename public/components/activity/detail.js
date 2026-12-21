@@ -89,6 +89,14 @@ function Related({ id }) {
     );
 }
 
+/** Decorative image named after the theme; themes without a file fall back to general. */
+const ThemeImage = ({ theme }) =>
+    theme &&
+    html`<img class="detail__image" src=${`img/themes/${encodeURIComponent(theme.name)}.webp`} alt="" width="1400" height="467" onError=${(event) => {
+        event.currentTarget.onerror = null;
+        event.currentTarget.src = "img/themes/general.webp";
+    }} />`;
+
 /** Page for one activity, with an edit link when logged in. */
 export function Detail({ activity }) {
     const details = [
@@ -105,6 +113,7 @@ export function Detail({ activity }) {
 				${activity.organizer && html`<p class="detail__org">${activity.organizer.name}</p>`}
 				<${Tags} activity=${activity} extra=${details} />
 			</div>
+			<${ThemeImage} theme=${activity.theme} />
 			${
                 getToken() &&
                 html`<a class="detail__edit" href=${`#/activiteit/${activity.id}/bewerken`} title="Bewerken" aria-label="Activiteit bewerken">
