@@ -1417,3 +1417,7 @@ body::before {
 .nav__menu ul li[hidden] {
     display: none;
 }
+
+.nav .button[hidden] {
+    display: none !important;
+}

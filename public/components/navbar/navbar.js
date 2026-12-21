@@ -44,10 +44,17 @@ function markCurrent() {
 addEventListener("hashchange", markCurrent);
 markCurrent();
 
-/** The proposals tab is only there for whoever is logged in. */
-const showPending = () => (document.querySelector("#pending").hidden = !getToken());
-addEventListener("hashchange", showPending);
-showPending();
+/** Logged in, the menu has the proposals tab instead of the login button. */
+function showAccount() {
+    const loggedIn = !!getToken();
+    document.querySelector("#pending").hidden = !loggedIn;
+
+    for (const link of document.querySelectorAll('.nav a[href="#/inloggen"]'))
+        link.hidden = loggedIn;
+}
+
+addEventListener("hashchange", showAccount);
+showAccount();
 
 /** Scroll to the skip link target by hand, so the hash router doesn't treat it as a route. */
 document.querySelector(".skip-link").addEventListener("click", (event) => {
