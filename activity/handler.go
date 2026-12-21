@@ -189,7 +189,7 @@ func idParam(ctx *gin.Context) (int64, bool) {
 func filtersFromQuery(ctx *gin.Context) searchFilters {
 	filters := searchFilters{ids: map[string][]int64{}, search: strings.TrimSpace(ctx.Query("search"))}
 
-	for _, column := range []string{"target_group_id", "theme_id", "format_type_id", "duration_bucket_id"} {
+	for _, column := range []string{"target_group_id", "sub_target_group_id", "theme_id", "format_type_id", "duration_bucket_id"} {
 		for _, part := range strings.Split(strings.Join(ctx.QueryArray(column), ","), ",") {
 			if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil {
 				filters.ids[column] = append(filters.ids[column], id)
