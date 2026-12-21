@@ -1,9 +1,9 @@
 package auth
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -22,23 +22,27 @@ import (
 const (
 	shortSession = 12 * time.Hour
 	longSession  = 30 * 24 * time.Hour
-	minPassword  = 8
-	organizerKey = "auth.organizer"
+	MinPassword  = 8
 )
 
-func OrganizerFrom(ctx *gin.Context) int64 {
-	id, _ := ctx.Get(organizerKey)
-	organizerID, _ := id.(int64)
-
-	return organizerID
-}
-
+// Auth guards the editing routes for the one shared account whose email and
+// bcrypt password hash come from the configuration.
 type Auth struct {
-	db *gorm.DB
+	db           *gorm.DB
+	email        string
+	passwordHash []byte
 }
 
-func New(database *gorm.DB) *Auth {
-	return &Auth{db: database}
+func New(database *gorm.DB, email, passwordHash string) (*Auth, error) {
+	if _, err := mail.ParseAddress(email); err != nil {
+		return nil, errors.New("GREENPORT_EMAIL is not a valid email address")
+	}
+
+	if _, err := bcrypt.Cost([]byte(passwordHash)); err != nil {
+		return nil, errors.New("GREENPORT_PASSWORD_HASH is not a bcrypt hash (see README)")
+	}
+
+	return &Auth{db: database, email: normalizeEmail(email), passwordHash: []byte(passwordHash)}, nil
 }
 
 func (authenticator *Auth) Require() gin.HandlerFunc {
@@ -51,8 +55,10 @@ func (authenticator *Auth) Require() gin.HandlerFunc {
 			return
 		}
 
-		organizerID, err := authenticator.editorOrganizer(ctx.Request.Context(), token)
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		var session db.Session
+		err := authenticator.db.WithContext(ctx.Request.Context()).
+			Where(map[string]any{"token_hash": hashToken(token)}).Take(&session).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) || err == nil && !session.ExpiresAt.After(time.Now()) {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 
 			return
@@ -64,37 +70,11 @@ func (authenticator *Auth) Require() gin.HandlerFunc {
 			return
 		}
 
-		ctx.Set(organizerKey, organizerID)
 		ctx.Next()
 	}
 }
 
-// editorOrganizer returns the organizer of the editor logged in with token,
-// or gorm.ErrRecordNotFound if the session or organizer is gone or expired.
-func (authenticator *Auth) editorOrganizer(ctx context.Context, token string) (int64, error) {
-	database := authenticator.db.WithContext(ctx)
-
-	var session db.Session
-	if err := database.Where(map[string]any{"token_hash": hashToken(token)}).Take(&session).Error; err != nil {
-		return 0, err
-	}
-
-	if !session.ExpiresAt.After(time.Now()) {
-		return 0, gorm.ErrRecordNotFound
-	}
-
-	var editor db.PageEditor
-	if err := database.Take(&editor, session.EditorID).Error; err != nil {
-		return 0, err
-	}
-
-	err := database.Take(&db.Organizer{}, editor.OrganizerID).Error
-
-	return editor.OrganizerID, err
-}
-
-var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("unused"), bcrypt.DefaultCost)
-
+// Login starts a new session. Other sessions stay valid.
 func (authenticator *Auth) Login(ctx *gin.Context) {
 	var input struct {
 		Email    string `json:"email"`
@@ -108,23 +88,11 @@ func (authenticator *Auth) Login(ctx *gin.Context) {
 		return
 	}
 
-	requestContext := ctx.Request.Context()
-	var editor db.PageEditor
-	err := authenticator.db.WithContext(requestContext).Where(map[string]any{"email": normalizeEmail(input.Email)}).Take(&editor).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(input.Password))
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+	// Both checks always run, so a wrong email takes as long as a wrong password.
+	emailOK := subtle.ConstantTimeCompare([]byte(normalizeEmail(input.Email)), []byte(authenticator.email)) == 1
+	passwordOK := bcrypt.CompareHashAndPassword(authenticator.passwordHash, []byte(input.Password)) == nil
 
-		return
-	}
-
-	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to log in"})
-
-		return
-	}
-
-	if bcrypt.CompareHashAndPassword([]byte(editor.PasswordHash), []byte(input.Password)) != nil {
+	if !emailOK || !passwordOK {
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 
 		return
@@ -143,9 +111,8 @@ func (authenticator *Auth) Login(ctx *gin.Context) {
 		return
 	}
 
-	err = authenticator.db.WithContext(requestContext).Create(&db.Session{
+	err = authenticator.db.WithContext(ctx.Request.Context()).Create(&db.Session{
 		TokenHash: hashToken(token),
-		EditorID:  editor.ID,
 		ExpiresAt: time.Now().UTC().Add(duration),
 	}).Error
 	if err != nil {
@@ -157,35 +124,15 @@ func (authenticator *Auth) Login(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"token": token})
 }
 
-func CreateEditor(ctx context.Context, database *gorm.DB, email, password string, organizerID int64) error {
-	email = normalizeEmail(email)
-	if _, err := mail.ParseAddress(email); err != nil {
-		return errors.New("invalid email address")
-	}
-
-	if len(password) < minPassword {
-		return errors.New("password must be at least 8 characters")
-	}
-
-	err := database.WithContext(ctx).Take(&db.Organizer{}, organizerID).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return errors.New("organizer not found")
-	}
-
-	if err != nil {
-		return err
+// HashPassword returns the bcrypt hash to put in GREENPORT_PASSWORD_HASH.
+func HashPassword(password string) (string, error) {
+	if len(password) < MinPassword {
+		return "", errors.New("password must be at least 8 characters")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
 
-	return database.WithContext(ctx).Create(&db.PageEditor{
-		Email:        email,
-		PasswordHash: string(hash),
-		OrganizerID:  organizerID,
-	}).Error
+	return string(hash), err
 }
 
 func normalizeEmail(email string) string {

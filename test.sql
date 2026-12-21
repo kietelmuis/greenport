@@ -126,7 +126,3 @@ INSERT INTO activities (
   (SELECT id FROM duration_buckets WHERE label = '20 - 30 min')
 )
 ON CONFLICT (card_code) DO NOTHING;
-
-INSERT INTO page_editors (email, password_hash, organizer_id) VALUES
-  ('editor@example.test', '$2b$10$dRPgDvCX6qU.IN9oqQDVi.AWjVDyVgncMG6HA77zWqW.GNy.Hhyzm', (SELECT id FROM organizers WHERE name = 'Vonk'))
-ON CONFLICT (email) DO NOTHING;
