@@ -9,12 +9,22 @@ function toggleMenu() {
 menuButton.addEventListener("click", toggleMenu);
 
 /** Below 1400px (87.5em in the CSS) a menu link also closes the menu. */
-for (const link of document.querySelectorAll(".nav__menu a")) {
+for (const link of document.querySelectorAll(".nav a")) {
     link.addEventListener("click", () => {
         if (innerWidth < 1400 && document.body.classList.contains("menu-open"))
             toggleMenu();
     });
 }
+
+function markCurrent() {
+    const hash = location.hash || "#/";
+
+    for (const link of document.querySelectorAll(".nav__menu li a"))
+        link.ariaCurrent = link.getAttribute("href") === hash ? "page" : null;
+}
+
+addEventListener("hashchange", markCurrent);
+markCurrent();
 
 /** Scroll to the skip link target by hand, so the hash router doesn't treat it as a route. */
 document.querySelector(".skip-link").addEventListener("click", (event) => {
