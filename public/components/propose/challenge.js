@@ -13,8 +13,39 @@ const zeroBits = (bytes) => {
     return total;
 };
 
+let recaptchaLoad;
+
+/** Loads Google's reCAPTCHA v3 script once. */
+export function loadRecaptcha(siteKey) {
+    recaptchaLoad ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+        script.onload = () => window.grecaptcha.ready(resolve);
+        script.onerror = () => {
+            recaptchaLoad = null;
+            script.remove();
+            reject(new Error("De robotcontrole kon niet laden. Staat een blokkeerder aan?"));
+        };
+        document.head.append(script);
+    });
+
+    return recaptchaLoad;
+}
+
+/** What the server needs to see that no robot is sending. */
+export async function robotProof(siteKey) {
+    if (!siteKey) return solveChallenge();
+
+    await loadRecaptcha(siteKey);
+
+    return { recaptcha: await window.grecaptcha.execute(siteKey, { action: "voorstel" }) };
+}
+
 /** Solves the server's proof of work, which keeps simple spam scripts out. */
-export async function solveChallenge() {
+async function solveChallenge() {
+    // Browsers only hash on https and localhost.
+    if (!crypto.subtle) throw new Error("Versturen kan alleen via een beveiligde verbinding (https).");
+
     const { challenge, bits } = await fetchJson("proposals/challenge");
     const encoder = new TextEncoder();
 

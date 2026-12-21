@@ -3,6 +3,7 @@
 package proposal
 
 import (
+	"context"
 	"crypto/rand"
 	"log"
 	"net/http"
@@ -82,13 +83,19 @@ func NewHandler(config Config, database *gorm.DB) *Handler {
 		config.PublicURL = ""
 	}
 
+	config.verifyURL = recaptchaURL
+	if (config.RecaptchaSiteKey == "") != (config.RecaptchaSecret == "") {
+		log.Print("reCAPTCHA needs both GREENPORT_RECAPTCHA_SITE_KEY and GREENPORT_RECAPTCHA_SECRET, using the built-in check")
+		config.RecaptchaSiteKey, config.RecaptchaSecret = "", ""
+	}
+
 	return &Handler{config: config, enabled: len(problems) == 0, db: database, sent: map[string][]time.Time{},
 		secret: []byte(rand.Text()), used: map[string]time.Time{}}
 }
 
 // Status tells the frontend whether the form is available.
 func (handler *Handler) Status(ctx *gin.Context) {
-	ctx.JSON(http.StatusOK, gin.H{"enabled": handler.enabled})
+	ctx.JSON(http.StatusOK, gin.H{"enabled": handler.enabled, "recaptcha": handler.config.RecaptchaSiteKey})
 }
 
 // Submit validates a proposal and mails it.
@@ -129,7 +136,15 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 		return
 	}
 
-	if !handler.solved(input["challenge"], input["nonce"]) {
+	human, err := handler.human(ctx.Request.Context(), input)
+	if err != nil {
+		_ = ctx.Error(err)
+		reject(ctx, http.StatusBadGateway, "het versturen is mislukt, probeer het later opnieuw")
+
+		return
+	}
+
+	if !human {
 		reject(ctx, http.StatusForbidden, "de robotcontrole is mislukt, probeer het opnieuw")
 
 		return
@@ -149,6 +164,15 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// human runs whichever robot check is configured.
+func (handler *Handler) human(ctx context.Context, input map[string]string) (bool, error) {
+	if handler.config.RecaptchaSecret != "" {
+		return handler.config.human(ctx, input["recaptcha"])
+	}
+
+	return handler.solved(input["challenge"], input["nonce"]), nil
 }
 
 // deliver mails a proposal, keeping a copy to confirm when the site has an address.
