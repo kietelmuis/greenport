@@ -8,4 +8,7 @@ services:
             - "8082:8080"
         environment:
             SEED_TEST_DATA: "true"
+            # Test account only. The password is testpass1.
+            GREENPORT_EMAIL: "editor@example.test"
+            GREENPORT_PASSWORD_HASH: "$$2a$$10$$xQaO6DGs1iIIkq49v.zt.eLWd0MB6MBpwZAiGGpV7pRnOaQrIARti"
         restart: unless-stopped
