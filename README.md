@@ -64,6 +64,7 @@ sqlite3 greenport.db "DELETE FROM activities WHERE card_code LIKE 'demo-%';"
 
 Variables can also go in a `.env` file in the working directory (it is not
 committed). Variables that are already set win over the file.
+Start from the example: `cp .env.example .env`.
 
 ## Editing activities
 
