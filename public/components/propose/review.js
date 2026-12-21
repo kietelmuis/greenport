@@ -23,6 +23,7 @@ const LABELS = {
 export function Review({ token }) {
     const [answers, setAnswers] = useState(null);
     const [activityId, setActivityId] = useState(null);
+    const [isRejected, setIsRejected] = useState(false);
     const [error, setError] = useState("");
     const [isBusy, setIsBusy] = useState(false);
 
@@ -40,6 +41,14 @@ export function Review({ token }) {
 				<//>
 			</div>`;
 
+    if (isRejected)
+        return html`
+			<div class="edit propose">
+				<${Panel} icon="check" title="Het voorstel is afgewezen">
+					De gegevens zijn verwijderd. De indiener krijgt hier geen bericht van.
+				<//>
+			</div>`;
+
     if (!answers)
         return html`
 			<div class="edit propose">
@@ -50,17 +59,23 @@ export function Review({ token }) {
                 }
 			</div>`;
 
-    const confirm = async () => {
+    const act = async (action, done) => {
         setIsBusy(true);
         setError("");
 
         try {
-            const { id } = await sendJson("POST", "proposals/confirm", { token });
-            setActivityId(id);
+            done(await sendJson("POST", `proposals/${action}`, { token }));
         } catch (error) {
             setError(error.message);
             setIsBusy(false);
         }
+    };
+
+    const confirm = () => act("confirm", ({ id }) => setActivityId(id));
+
+    const reject = () => {
+        if (window.confirm("Voorstel afwijzen en verwijderen? Dit kan niet ongedaan worden gemaakt."))
+            act("reject", () => setIsRejected(true));
     };
 
     return html`
@@ -78,6 +93,7 @@ export function Review({ token }) {
 			</dl>
 			<div class="propose__actions">
 				<p class="edit__error" role="alert">${error}</p>
+				<button class="button is-style-ghost" type="button" onClick=${reject} disabled=${isBusy}>Afwijzen</button>
 				<button class="button edit__submit" type="button" onClick=${confirm} disabled=${isBusy} aria-busy=${isBusy ? "true" : null}>Toevoegen aan catalogus</button>
 			</div>
 		</div>`;

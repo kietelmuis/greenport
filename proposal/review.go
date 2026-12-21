@@ -16,7 +16,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const confirmWindow = 30 * 24 * time.Hour
+const confirmWindow = 90 * 24 * time.Hour
 
 var errUnknownChoice = errors.New("unknown choice")
 
@@ -92,6 +92,25 @@ func readToken(ctx *gin.Context) string {
 	}
 
 	return input.Token
+}
+
+// Reject throws a proposal away without publishing it.
+func (handler *Handler) Reject(ctx *gin.Context) {
+	result := handler.db.WithContext(ctx.Request.Context()).
+		Delete(&db.Proposal{TokenHash: hashToken(readToken(ctx))})
+
+	err := result.Error
+	if err == nil && result.RowsAffected == 0 {
+		err = gorm.ErrRecordNotFound
+	}
+
+	if err != nil {
+		rejectLink(ctx, err)
+
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 // find loads the unexpired proposal that belongs to token.
