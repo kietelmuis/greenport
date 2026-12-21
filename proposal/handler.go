@@ -118,15 +118,12 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 		return
 	}
 
-	var body strings.Builder
-	for _, item := range fields {
-		if values[item.key] != "" {
-			body.WriteString(item.label + ":\n" + values[item.key] + "\n\n")
-		}
+	text, html, err := render(values)
+	if err == nil {
+		err = handler.config.send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
 	}
 
-	subject := "Nieuwe activiteit voorgesteld: " + values["title"]
-	if err := handler.config.send(values["contact_email"], subject, body.String()); err != nil {
+	if err != nil {
 		_ = ctx.Error(err)
 		reject(ctx, http.StatusBadGateway, "het versturen is mislukt, probeer het later opnieuw")
 
