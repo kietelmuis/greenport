@@ -25,6 +25,7 @@ func TestConfirmOnce(t *testing.T) {
 	router := gin.New()
 	router.POST("/review", handler.Review)
 	router.POST("/confirm", handler.Confirm)
+	router.POST("/reject", handler.Reject)
 
 	call := func(path, token string) int {
 		body, _ := json.Marshal(map[string]string{"token": token})
@@ -68,6 +69,17 @@ func TestConfirmOnce(t *testing.T) {
 
 	if count(&db.Activity{}) != 2 || count(&db.Organizer{}) != 1 || count(&db.Proposal{}) != 0 {
 		t.Error("expected two activities, one organizer and no proposals left")
+	}
+
+	rejected, _ := handler.keep(proposalInput(nil))
+	for _, want := range []int{http.StatusOK, http.StatusNotFound} {
+		if code := call("/reject", rejected); code != want {
+			t.Fatalf("reject: %d, want %d", code, want)
+		}
+	}
+
+	if code := call("/confirm", rejected); code != http.StatusNotFound || count(&db.Activity{}) != 2 {
+		t.Fatalf("confirm after reject: %d", code)
 	}
 
 	token, _ := handler.keep(proposalInput(map[string]string{"theme": "gone", "organization": "Nieuw"}))

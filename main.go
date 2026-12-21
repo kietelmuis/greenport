@@ -61,6 +61,7 @@ func main() {
 		api.POST("/proposals", proposals.Submit)
 		api.POST("/proposals/review", proposals.Review)
 		api.POST("/proposals/confirm", proposals.Confirm)
+		api.POST("/proposals/reject", proposals.Reject)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 

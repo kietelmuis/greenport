@@ -166,4 +166,17 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--s);
+    margin-top: var(--s);
+}
+
+.propose__actions .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-block: 0;
+    font-family: inherit;
+}
+
+.propose__actions .button::after {
+    display: none;
 }
