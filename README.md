@@ -111,8 +111,9 @@ name. While a setting is missing or invalid the form says it is not available;
 if only some are set, the server names the others in a warning at startup.
 
 Set `GREENPORT_PUBLIC_URL` to the address of the site to get a confirm button
-in the mail. The proposal is then stored until it is confirmed or rejected, for at
-most 90 days. The button opens a page on the site; confirming there adds the activity,
+in the mail. Every proposal is stored until it is confirmed or rejected, for at
+most 90 days, and is also listed under "Voorstellen" for whoever is logged in.
+The button opens a page on the site; confirming there adds the activity,
 including the contact person and email, and the organizer if it is new. Anyone
 who has the mail can confirm or reject, without logging in.
 

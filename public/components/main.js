@@ -4,6 +4,7 @@ import { Detail } from "./activity/detail.js";
 import { Edit } from "./edit/edit.js";
 import { Propose } from "./propose/propose.js";
 import { Review } from "./propose/review.js";
+import { Pending } from "./propose/pending.js";
 import { List } from "./activities/list.js";
 import { Forgot, Signin } from "./signin/signin.js";
 import { prefersReducedMotion } from "./shared/ui.js";
@@ -35,7 +36,9 @@ async function route() {
     const editing = !!match?.[2];
     const reviewToken = hash.match(/^#\/voorstel\/(\w+)$/)?.[1];
 
-    if (editing && !getToken()) {
+    const pending = hash.match(/^#\/voorstellen(?:\/(\w+))?$/);
+
+    if ((editing || pending) && !getToken()) {
         location.hash = "#/inloggen";
 
         return;
@@ -63,6 +66,8 @@ async function route() {
     if (proposing)
         view = html`<${Propose} enabled=${proposeData[0]?.enabled} recaptcha=${proposeData[0]?.recaptcha} filterOptions=${proposeData[1]} />`;
     else if (reviewToken) view = html`<${Review} token=${reviewToken} />`;
+    else if (pending?.[1]) view = html`<${Review} id=${pending[1]} />`;
+    else if (pending) view = html`<${Pending} />`;
     else if (AuthPage) view = html`<${AuthPage} />`;
     else if (editing && activity)
         view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
@@ -73,6 +78,7 @@ async function route() {
     let title = "Activiteiten";
     if (proposing) title = "Activiteit voorstellen";
     else if (reviewToken) title = "Nieuw voorstel";
+    else if (pending) title = pending[1] ? "Nieuw voorstel" : "Voorstellen";
     else if (hash === "#/inloggen") title = "Inloggen";
     else if (hash === "#/wachtwoord-vergeten") title = "Wachtwoord vergeten";
     else if (match) title = activity?.title ?? "Activiteit niet gevonden";

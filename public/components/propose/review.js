@@ -1,5 +1,6 @@
 import { html, useEffect, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
+import { BackLink } from "../shared/ui.js";
 import { Panel } from "./propose.js";
 
 const LABELS = {
@@ -19,8 +20,14 @@ const LABELS = {
     url: "Link naar de activiteit",
 };
 
-/** Opened from the proposal mail; adding it to the catalogue takes a click here. */
-export function Review({ token }) {
+/** A waiting proposal, opened from the mail (`token`) or from the list (`id`). */
+export function Review({ token, id }) {
+    const call = (action) =>
+        token
+            ? sendJson("POST", `proposals/${action}`, { token })
+            : sendJson(action === "review" ? "GET" : "POST", `proposals/pending/${id}${action === "review" ? "" : `/${action}`}`);
+    const back = token ? {} : { href: "#/voorstellen", action: "Terug naar voorstellen" };
+
     const [answers, setAnswers] = useState(null);
     const [activityId, setActivityId] = useState(null);
     const [isRejected, setIsRejected] = useState(false);
@@ -28,7 +35,7 @@ export function Review({ token }) {
     const [isBusy, setIsBusy] = useState(false);
 
     useEffect(() => {
-        sendJson("POST", "proposals/review", { token })
+        call("review")
             .then(setAnswers)
             .catch((error) => setError(error.message));
     }, []);
@@ -44,7 +51,7 @@ export function Review({ token }) {
     if (isRejected)
         return html`
 			<div class="edit propose">
-				<${Panel} icon="check" title="Het voorstel is afgewezen">
+				<${Panel} icon="check" title="Het voorstel is afgewezen" ...${back}>
 					De gegevens zijn verwijderd. De indiener krijgt hier geen bericht van.
 				<//>
 			</div>`;
@@ -54,7 +61,7 @@ export function Review({ token }) {
 			<div class="edit propose">
 				${
                     error
-                        ? html`<${Panel} title="Voorstel niet gevonden">${error}<//>`
+                        ? html`<${Panel} title="Voorstel niet gevonden" ...${back}>${error}<//>`
                         : html`<p class="empty" role="status">Voorstel laden…</p>`
                 }
 			</div>`;
@@ -64,7 +71,7 @@ export function Review({ token }) {
         setError("");
 
         try {
-            done(await sendJson("POST", `proposals/${action}`, { token }));
+            done(await call(action));
         } catch (error) {
             setError(error.message);
             setIsBusy(false);
@@ -81,6 +88,7 @@ export function Review({ token }) {
     return html`
 		<div class="edit propose">
 			<header class="detail__hero">
+				${id && html`<${BackLink} href="#/voorstellen">Alle voorstellen<//>`}
 				<h1>Nieuw voorstel</h1>
 				<p class="detail__org">Na bevestigen is deze activiteit voor iedereen zichtbaar, met de contactgegevens.</p>
 			</header>

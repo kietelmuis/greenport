@@ -175,17 +175,16 @@ func (handler *Handler) human(ctx context.Context, input map[string]string) (boo
 	return handler.solved(input["challenge"], input["nonce"]), nil
 }
 
-// deliver mails a proposal, keeping a copy to confirm when the site has an address.
+// deliver stores a proposal and mails it, with links when the site has an address.
 func (handler *Handler) deliver(values map[string]string) error {
-	var token string
+	token, err := handler.keep(values)
+	if err != nil {
+		return err
+	}
+
 	links := map[string]string{}
 
 	if handler.config.PublicURL != "" {
-		var err error
-		if token, err = handler.keep(values); err != nil {
-			return err
-		}
-
 		links["confirm_link"] = handler.config.PublicURL + "/#/voorstel/" + token
 		links["form_link"] = handler.config.PublicURL + "/#/activiteit-voorstellen"
 	}
@@ -195,8 +194,8 @@ func (handler *Handler) deliver(values map[string]string) error {
 		err = handler.config.send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
 	}
 
-	if err != nil && token != "" {
-		// Nobody got the link, so the copy is of no use.
+	if err != nil {
+		// The visitor is told it failed and will send it again.
 		handler.db.Delete(&db.Proposal{TokenHash: hashToken(token)})
 	}
 

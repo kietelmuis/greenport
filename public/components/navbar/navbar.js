@@ -1,3 +1,5 @@
+import { getToken } from "../shared/data.js";
+
 const menuButton = document.querySelector(".nav__button");
 
 /** Opens or closes the mobile menu; the CSS reacts to `menu-open` on the body. */
@@ -41,6 +43,11 @@ function markCurrent() {
 
 addEventListener("hashchange", markCurrent);
 markCurrent();
+
+/** The proposals tab is only there for whoever is logged in. */
+const showPending = () => (document.querySelector("#pending").hidden = !getToken());
+addEventListener("hashchange", showPending);
+showPending();
 
 /** Scroll to the skip link target by hand, so the hash router doesn't treat it as a route. */
 document.querySelector(".skip-link").addEventListener("click", (event) => {

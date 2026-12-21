@@ -1413,3 +1413,7 @@ body::before {
         animation: none;
     }
 }
+
+.nav__menu ul li[hidden] {
+    display: none;
+}
