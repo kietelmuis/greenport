@@ -14,29 +14,37 @@ body {
     background: var(--gc-white);
 }
 
-.browser {
+/* the footer shares the content column */
+.browser,
+.footer__inner {
     box-sizing: border-box;
     width: 95%;
     max-width: var(--container-max);
     margin: 0 auto;
-    padding: 200px 0.625rem var(--xl);
+    padding-inline: 0.625rem;
+}
+
+.browser {
+    padding-block: 200px var(--xl);
 }
 
 @media (min-width: 40em) {
-    .browser {
-        padding-left: 1.09375rem;
-        padding-right: 1.09375rem;
+    .browser,
+    .footer__inner {
+        padding-inline: 1.09375rem;
     }
 }
 
 @media (max-width: 106.24875em) {
-    .browser {
+    .browser,
+    .footer__inner {
         width: 90%;
     }
 }
 
 @media (max-width: 87.49875em) {
-    .browser {
+    .browser,
+    .footer__inner {
         width: 95%;
     }
 }
