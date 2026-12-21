@@ -67,6 +67,12 @@ async function route() {
     else if (match)
         view = html`<div class="empty">Activiteit niet gevonden. <a href="#/">Terug naar alle activiteiten</a></div>`;
 
+    let title = "Activiteiten";
+    if (proposing) title = "Activiteit voorstellen";
+    else if (hash === "#/inloggen") title = "Inloggen";
+    else if (hash === "#/wachtwoord-vergeten") title = "Wachtwoord vergeten";
+    else if (match) title = activity?.title ?? "Activiteit niet gevonden";
+
     const wasOnList = onList;
     onList = !view;
 
@@ -78,6 +84,7 @@ async function route() {
         wasOnList !== onList;
 
     const updatePage = () => {
+        document.title = `${title} | Greenchain NH`;
         renderPage(view, hash, animate && !useViewTransition);
         window.scrollTo(0, 0);
     };

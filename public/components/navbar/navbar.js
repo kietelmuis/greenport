@@ -4,14 +4,30 @@ const menuButton = document.querySelector(".nav__button");
 function toggleMenu() {
     const open = document.body.classList.toggle("menu-open");
     menuButton.setAttribute("aria-expanded", String(open));
+
+    for (const covered of document.querySelectorAll("#content, .footer"))
+        covered.inert = open;
 }
+
+const menuIsOpen = () => document.body.classList.contains("menu-open");
 
 menuButton.addEventListener("click", toggleMenu);
 
-/** Below 1400px (87.5em in the CSS) a menu link also closes the menu. */
+addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuIsOpen()) {
+        toggleMenu();
+        menuButton.focus();
+    }
+});
+
+/** From 1400px (87.5em in the CSS) there is no mobile menu to leave open. */
+matchMedia("(min-width: 87.5em)").addEventListener("change", (event) => {
+    if (event.matches && menuIsOpen()) toggleMenu();
+});
+
 for (const link of document.querySelectorAll(".nav a")) {
     link.addEventListener("click", () => {
-        if (innerWidth < 1400 && document.body.classList.contains("menu-open"))
+        if (menuIsOpen())
             toggleMenu();
     });
 }
