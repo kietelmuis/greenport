@@ -38,12 +38,6 @@
     text-wrap: balance;
 }
 
-.footer__tagline span {
-    background: var(--gradient-brand);
-    background-clip: text;
-    color: transparent;
-}
-
 .footer__brand .footer__name {
     margin-bottom: var(--xxs);
     font-size: 0.75rem;
