@@ -1,7 +1,45 @@
+.detail__hero--image {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--m);
+    align-items: start;
+}
+
+.detail__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s);
+    margin-bottom: var(--s);
+}
+
+.detail__bar .detail__back {
+    margin-bottom: 0;
+}
+
+.detail__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    max-height: 280px;
+    object-fit: cover;
+    border-radius: var(--radius);
+}
+
+@media (max-width: 63.99875em) {
+    .detail__hero--image {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail__image {
+        aspect-ratio: 5 / 2;
+        max-height: 200px;
+    }
+}
+
 .detail__edit {
-    position: absolute;
-    top: var(--m);
-    right: var(--m);
+    flex-shrink: 0;
     display: grid;
     place-items: center;
     width: 2.25rem;
