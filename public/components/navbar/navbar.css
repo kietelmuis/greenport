@@ -1271,6 +1271,35 @@ body::before {
     }
 }
 
+.nav__right {
+    gap: var(--xs);
+}
+
+@media (max-width: 47.99875em) {
+    .nav .nav__right .button {
+        padding-inline: 1em;
+        font-size: 0.8rem;
+    }
+}
+
+/* keep the way out quiet, so Inloggen stays the only solid button */
+.nav .button.is-style-ghost:hover,
+.nav .button.is-style-ghost:focus {
+    background: rgba(20, 52, 20, 0.08);
+    color: var(--color-primary);
+}
+
+.menu-open .nav .button.is-style-ghost {
+    border-color: rgba(254, 255, 250, 0.5);
+    color: var(--gc-white);
+}
+
+.menu-open .nav .button.is-style-ghost:hover,
+.menu-open .nav .button.is-style-ghost:focus {
+    border-color: var(--gc-white);
+    background: rgba(254, 255, 250, 0.14);
+}
+
 .nav__actions {
     display: flex;
     flex-direction: column;
