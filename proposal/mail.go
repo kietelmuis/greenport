@@ -2,11 +2,13 @@ package proposal
 
 import (
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
-	"fmt"
 	"mime"
+	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -16,20 +18,54 @@ const smtpTimeout = 15 * time.Second
 // Config holds the mail server settings and the address that receives proposals.
 type Config struct {
 	Host, Port, User, Password, From, To string
+
+	implicitTLS bool
+	roots       *x509.CertPool // nil means the system roots
 }
 
-// Enabled reports whether everything needed to send a proposal is set.
-func (config Config) Enabled() bool {
-	return config.Host != "" && config.Port != "" && validEmail(config.From) && validEmail(config.To)
+// check returns the variables that are missing or unusable, and whether any of
+// them is set at all.
+func (config Config) check() (problems []string, configured bool) {
+	port, err := strconv.Atoi(config.Port)
+
+	for _, setting := range []struct {
+		name, value string
+		valid       bool
+	}{
+		{"GREENPORT_SMTP_HOST", config.Host, true},
+		{"GREENPORT_SMTP_PORT", config.Port, err == nil && port > 0 && port < 65536},
+		{"GREENPORT_SMTP_USER", config.User, true},
+		{"GREENPORT_SMTP_PASSWORD", config.Password, true},
+		{"GREENPORT_SMTP_FROM", config.From, validEmail(config.From)},
+		{"GREENPORT_PROPOSAL_TO", config.To, validEmail(config.To)},
+	} {
+		configured = configured || setting.value != ""
+
+		if setting.value == "" || !setting.valid {
+			problems = append(problems, setting.name)
+		}
+	}
+
+	return problems, configured
 }
 
-// send delivers a plain text mail through the configured server, using
-// STARTTLS when the server offers it. Callers must keep CR and LF out of the
-// header values.
+// send delivers a plain text mail over TLS: from the start on port 465,
+// otherwise with STARTTLS. Only a server on this machine may do without.
+// Callers must keep CR and LF out of replyTo and subject.
 func (config Config) send(replyTo, subject, body string) error {
 	address := net.JoinHostPort(config.Host, config.Port)
+	tlsConfig := &tls.Config{ServerName: config.Host, RootCAs: config.roots}
+	dialer := &net.Dialer{Timeout: smtpTimeout}
 
-	conn, err := net.DialTimeout("tcp", address, smtpTimeout)
+	var conn net.Conn
+	var err error
+
+	if config.implicitTLS {
+		conn, err = tls.DialWithDialer(dialer, "tcp", address, tlsConfig)
+	} else {
+		conn, err = dialer.Dial("tcp", address)
+	}
+
 	if err != nil {
 		return err
 	}
@@ -43,16 +79,18 @@ func (config Config) send(replyTo, subject, body string) error {
 	}
 	defer client.Close()
 
-	if ok, _ := client.Extension("STARTTLS"); ok {
-		if err := client.StartTLS(&tls.Config{ServerName: config.Host}); err != nil {
-			return err
+	if !config.implicitTLS {
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			if err := client.StartTLS(tlsConfig); err != nil {
+				return err
+			}
+		} else if !isLoopback(config.Host) {
+			return errors.New("mail server does not offer STARTTLS, not sending unencrypted")
 		}
 	}
 
-	if config.User != "" {
-		if err := client.Auth(smtp.PlainAuth("", config.User, config.Password, config.Host)); err != nil {
-			return err
-		}
+	if err := client.Auth(smtp.PlainAuth("", config.User, config.Password, config.Host)); err != nil {
+		return err
 	}
 
 	if err := client.Mail(config.From); err != nil {
@@ -68,26 +106,44 @@ func (config Config) send(replyTo, subject, body string) error {
 		return err
 	}
 
+	// Long subjects are several encoded words; put each on its own line.
+	subject = strings.ReplaceAll(mime.QEncoding.Encode("utf-8", subject), "?= =?", "?=\r\n =?")
+
 	message := strings.Join([]string{
 		"From: " + config.From,
 		"To: " + config.To,
 		"Reply-To: " + replyTo,
-		"Subject: " + mime.QEncoding.Encode("utf-8", subject),
+		"Subject: " + subject,
 		"Date: " + time.Now().Format(time.RFC1123Z),
 		"MIME-Version: 1.0",
 		"Content-Type: text/plain; charset=utf-8",
-		"Content-Transfer-Encoding: 8bit",
-		"",
-		strings.ReplaceAll(body, "\n", "\r\n"),
+		"Content-Transfer-Encoding: quoted-printable",
+		"", "",
 	}, "\r\n")
 
-	if _, err := fmt.Fprint(writer, message); err != nil {
-		return errors.Join(err, writer.Close())
-	}
-
-	if err := writer.Close(); err != nil {
+	if _, err := writer.Write([]byte(message)); err != nil {
 		return err
 	}
 
-	return client.Quit()
+	// Quoted-printable keeps lines within what mail servers accept.
+	encoder := quotedprintable.NewWriter(writer)
+	if _, err := encoder.Write([]byte(body)); err != nil {
+		return err
+	}
+
+	if err := errors.Join(encoder.Close(), writer.Close()); err != nil {
+		return err
+	}
+
+	// The server has accepted the mail; a failing goodbye must not make the
+	// visitor send it again.
+	_ = client.Quit()
+
+	return nil
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+
+	return host == "localhost" || ip != nil && ip.IsLoopback()
 }

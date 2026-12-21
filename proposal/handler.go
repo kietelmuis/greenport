@@ -1,38 +1,42 @@
+// Package proposal lets anyone propose a new activity; the answers are mailed to
+// the project owner and nothing is stored.
 package proposal
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 	"net/mail"
+	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 )
 
 const (
-	maxBody       = 32 << 10
-	maxLine       = 200
-	maxText       = 4000
-	limitPerHour  = 3
-	limitInterval = time.Hour
+	maxBody     = 64 << 10
+	maxLine     = 200
+	maxText     = 4000
+	limitSends  = 3
+	limitWindow = time.Hour
 )
 
 type field struct {
-	key, label string
-	required   bool
-	multiline  bool
-	kind       string
+	key, label          string
+	required, multiline bool
+	valid               func(string) bool
 }
 
 var fields = []field{
 	{key: "title", label: "Titel", required: true},
 	{key: "description", label: "Beschrijving", required: true, multiline: true},
 	{key: "organization", label: "Organisatie", required: true},
-	{key: "website", label: "Website organisatie", kind: "url"},
+	{key: "website", label: "Website organisatie", valid: validURL},
 	{key: "target_group", label: "Doelgroep", required: true},
 	{key: "sub_target_group", label: "Sub-doelgroep"},
 	{key: "theme", label: "Thema", required: true},
@@ -41,31 +45,46 @@ var fields = []field{
 	{key: "requirements", label: "Benodigdheden", multiline: true},
 	{key: "prerequisites", label: "Voorkennis", multiline: true},
 	{key: "contact_person", label: "Contactpersoon", required: true},
-	{key: "contact_email", label: "Contact e-mail", required: true, kind: "email"},
-	{key: "url", label: "Link naar de activiteit", kind: "url"},
+	{key: "contact_email", label: "Contact e-mail", required: true, valid: validEmail},
+	{key: "url", label: "Link naar de activiteit", valid: validURL},
 }
 
-// Handler receives proposals for new activities and mails them to the project owner.
 type Handler struct {
-	config Config
-	mu     sync.Mutex
-	visits map[string][]time.Time
+	config  Config
+	enabled bool
+	mu      sync.Mutex
+	sent    map[string][]time.Time
 }
 
-// NewHandler creates the HTTP handlers for proposals.
+// NewHandler creates the HTTP handlers for proposals. The form stays disabled
+// until every mail setting is usable.
 func NewHandler(config Config) *Handler {
-	return &Handler{config: config, visits: map[string][]time.Time{}}
+	problems, configured := config.check()
+	if configured && len(problems) > 0 {
+		log.Printf("proposal form disabled, missing or invalid: %s", strings.Join(problems, ", "))
+	}
+
+	config.implicitTLS = config.Port == "465"
+
+	return &Handler{config: config, enabled: len(problems) == 0, sent: map[string][]time.Time{}}
 }
 
 // Status tells the frontend whether the form is available.
 func (handler *Handler) Status(ctx *gin.Context) {
-	ctx.JSON(http.StatusOK, gin.H{"enabled": handler.config.Enabled()})
+	ctx.JSON(http.StatusOK, gin.H{"enabled": handler.enabled})
 }
 
-// Submit validates a proposal and mails it. Nothing is stored.
+// Submit validates a proposal and mails it.
 func (handler *Handler) Submit(ctx *gin.Context) {
-	if !handler.config.Enabled() {
-		ctx.JSON(http.StatusServiceUnavailable, gin.H{"error": "het voorstelformulier is niet beschikbaar"})
+	if !handler.enabled {
+		reject(ctx, http.StatusServiceUnavailable, "het voorstelformulier is niet beschikbaar")
+
+		return
+	}
+
+	// Other sites cannot send JSON from a visitor's browser without permission.
+	if ctx.ContentType() != "application/json" {
+		reject(ctx, http.StatusUnsupportedMediaType, "ongeldige aanvraag")
 
 		return
 	}
@@ -74,27 +93,27 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 
 	var input map[string]string
 	if err := ctx.ShouldBindJSON(&input); err != nil {
-		badRequest(ctx, "ongeldige aanvraag")
+		reject(ctx, http.StatusBadRequest, "ongeldige aanvraag")
 
 		return
 	}
 
-	// Bots fill in the hidden field; pretend it worked.
-	if input["nickname"] != "" {
+	// Only bots fill in the hidden field; pretend it worked.
+	if input["leave_empty"] != "" {
 		ctx.JSON(http.StatusOK, gin.H{"ok": true})
-
-		return
-	}
-
-	if !handler.allow(ctx.ClientIP()) {
-		ctx.JSON(http.StatusTooManyRequests, gin.H{"error": "te veel voorstellen, probeer het later opnieuw"})
 
 		return
 	}
 
 	values, message := validate(input)
 	if message != "" {
-		badRequest(ctx, message)
+		reject(ctx, http.StatusBadRequest, message)
+
+		return
+	}
+
+	if !handler.allow(ctx.ClientIP()) {
+		reject(ctx, http.StatusTooManyRequests, "te veel voorstellen, probeer het later opnieuw")
 
 		return
 	}
@@ -102,14 +121,14 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 	var body strings.Builder
 	for _, item := range fields {
 		if values[item.key] != "" {
-			fmt.Fprintf(&body, "%s:\n%s\n\n", item.label, values[item.key])
+			body.WriteString(item.label + ":\n" + values[item.key] + "\n\n")
 		}
 	}
 
 	subject := "Nieuwe activiteit voorgesteld: " + values["title"]
 	if err := handler.config.send(values["contact_email"], subject, body.String()); err != nil {
 		_ = ctx.Error(err)
-		ctx.JSON(http.StatusBadGateway, gin.H{"error": "het versturen is mislukt, probeer het later opnieuw"})
+		reject(ctx, http.StatusBadGateway, "het versturen is mislukt, probeer het later opnieuw")
 
 		return
 	}
@@ -127,6 +146,7 @@ func validate(input map[string]string) (map[string]string, string) {
 
 		if item.multiline {
 			limit = maxText
+			value = strings.ReplaceAll(value, "\r\n", "\n")
 		}
 
 		switch {
@@ -134,12 +154,10 @@ func validate(input map[string]string) (map[string]string, string) {
 			return nil, item.label + " is verplicht"
 		case utf8.RuneCountInString(value) > limit:
 			return nil, item.label + " is te lang"
-		case !item.multiline && strings.ContainsAny(value, "\r\n"):
+		case !item.multiline && strings.ContainsFunc(value, unicode.IsControl):
+			return nil, item.label + " bevat ongeldige tekens"
+		case value != "" && item.valid != nil && !item.valid(value):
 			return nil, item.label + " is ongeldig"
-		case value != "" && item.kind == "email" && !validEmail(value):
-			return nil, item.label + " is geen geldig e-mailadres"
-		case value != "" && item.kind == "url" && !validURL(value):
-			return nil, item.label + " moet beginnen met http:// of https://"
 		}
 
 		values[item.key] = value
@@ -148,41 +166,39 @@ func validate(input map[string]string) (map[string]string, string) {
 	return values, ""
 }
 
-// allow counts a submission for ip and reports whether it is within the limit.
+// allow records a send attempt for ip, unless it already used up its attempts.
 func (handler *Handler) allow(ip string) bool {
+	// An IPv6 visitor usually has a whole /64 to pick addresses from.
+	if address, err := netip.ParseAddr(ip); err == nil && address.Is6() && !address.Is4In6() {
+		prefix, _ := address.Prefix(64)
+		ip = prefix.String()
+	}
+
 	handler.mu.Lock()
 	defer handler.mu.Unlock()
 
 	now := time.Now()
-	recent := handler.visits[ip][:0]
 
-	for _, at := range handler.visits[ip] {
-		if now.Sub(at) < limitInterval {
-			recent = append(recent, at)
+	for key, times := range handler.sent {
+		times = slices.DeleteFunc(times, func(at time.Time) bool { return now.Sub(at) >= limitWindow })
+		if len(times) == 0 {
+			delete(handler.sent, key)
+		} else {
+			handler.sent[key] = times
 		}
 	}
 
-	if len(recent) >= limitPerHour {
-		handler.visits[ip] = recent
-
+	if len(handler.sent[ip]) >= limitSends {
 		return false
 	}
 
-	if len(recent) == 0 && len(handler.visits) > 1000 {
-		for key, times := range handler.visits {
-			if len(times) == 0 || now.Sub(times[len(times)-1]) >= limitInterval {
-				delete(handler.visits, key)
-			}
-		}
-	}
-
-	handler.visits[ip] = append(recent, now)
+	handler.sent[ip] = append(handler.sent[ip], now)
 
 	return true
 }
 
-func badRequest(ctx *gin.Context, message string) {
-	ctx.JSON(http.StatusBadRequest, gin.H{"error": message})
+func reject(ctx *gin.Context, status int, message string) {
+	ctx.JSON(status, gin.H{"error": message})
 }
 
 // validURL reports whether value is a full http or https address.

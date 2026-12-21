@@ -91,11 +91,30 @@ hash as `$$`.
 ## Proposing activities
 
 Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorstellen>,
-without an account. The answers are mailed to `GREENPORT_PROPOSAL_TO` and
-nothing is stored; the owner adds the activity by hand. The form shows a
-"not available" message until the host, port, sender and recipient are set.
-The server uses STARTTLS when the mail server offers it. A submitter can send
-at most 3 proposals per hour per IP address.
+without an account. The answers are mailed to the project owner and nothing is
+stored; the owner adds the activity by hand.
+
+The form needs all six mail settings, in `.env` or the environment:
+
+```sh
+GREENPORT_SMTP_HOST=smtp.example.org
+GREENPORT_SMTP_PORT=587
+GREENPORT_SMTP_USER=greenport@example.org
+GREENPORT_SMTP_PASSWORD='change-me'
+GREENPORT_SMTP_FROM=greenport@example.org
+GREENPORT_PROPOSAL_TO=owner@example.org
+```
+
+`GREENPORT_SMTP_FROM` and `GREENPORT_PROPOSAL_TO` are bare addresses, without a
+name. While a setting is missing or invalid the form says it is not available;
+if only some are set, the server names the others in a warning at startup.
+
+Port 465 uses TLS from the start. Other ports, such as 587, must offer
+STARTTLS; only a mail server on `localhost` may be used without encryption.
+
+A visitor can send at most 3 proposals per hour per IP address (per /64 for
+IPv6). Behind a reverse proxy all visitors share the proxy's address, and so
+share that limit.
 
 ## Change the database schema
 
