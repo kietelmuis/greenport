@@ -1366,7 +1366,7 @@ body::before {
         justify-content: space-between;
         gap: var(--s);
         padding-block: 0.35em;
-        font-size: clamp(1.4rem, 6.5vw, 2rem);
+        font-size: clamp(1.25rem, 5.6vw, 1.75rem);
         white-space: normal;
     }
 
