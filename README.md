@@ -119,6 +119,10 @@ who has the mail can confirm or reject, without logging in.
 Port 465 uses TLS from the start. Other ports, such as 587, must offer
 STARTTLS; only a mail server on `localhost` may be used without encryption.
 
+Sending also takes a robot check: the browser solves a small proof of work, with
+no outside service or keys. It stops simple spam scripts, not a determined one.
+Browsers only allow it over HTTPS or on `localhost`.
+
 A visitor can send at most 3 proposals per hour per IP address (per /64 for
 IPv6). Behind a reverse proxy all visitors share the proxy's address, and so
 share that limit.
