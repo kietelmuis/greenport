@@ -1,10 +1,10 @@
 package main
 
 import (
-	"context"
 	"greenport/activity"
 	"greenport/auth"
 	"greenport/db"
+	"greenport/proposal"
 	"log"
 	"os"
 
@@ -12,6 +12,16 @@ import (
 )
 
 func main() {
+	loadEnv(".env")
+
+	if len(os.Args) > 1 && os.Args[1] == "hash-password" {
+		if err := hashPassword(); err != nil {
+			log.Fatal(err)
+		}
+
+		return
+	}
+
 	dbPath := os.Getenv("GREENPORT_DB")
 
 	if dbPath == "" {
@@ -20,18 +30,20 @@ func main() {
 
 	database := db.Connect("file:" + dbPath + "?cache=shared&_pragma=foreign_keys(1)&_time_format=sqlite")
 
-	if len(os.Args) > 1 && os.Args[1] == "add-editor" {
-		if err := addEditor(context.Background(), database, os.Args[2:]); err != nil {
-			log.Fatal(err)
-		}
-
-		log.Println("page editor added")
-
-		return
+	authenticator, err := auth.New(database, os.Getenv("GREENPORT_EMAIL"), os.Getenv("GREENPORT_PASSWORD_HASH"))
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	activities := activity.NewHandler(database)
-	authenticator := auth.New(database)
+	proposals := proposal.NewHandler(proposal.Config{
+		Host:     os.Getenv("GREENPORT_SMTP_HOST"),
+		Port:     os.Getenv("GREENPORT_SMTP_PORT"),
+		User:     os.Getenv("GREENPORT_SMTP_USER"),
+		Password: os.Getenv("GREENPORT_SMTP_PASSWORD"),
+		From:     os.Getenv("GREENPORT_SMTP_FROM"),
+		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
+	})
 
 	router := gin.Default()
 	_ = router.SetTrustedProxies(nil)
@@ -43,6 +55,8 @@ func main() {
 		api.GET("/activities/:id", activities.Get)
 		api.GET("/activities/:id/related", activities.Related)
 		api.POST("/login", authenticator.Login)
+		api.GET("/proposals", proposals.Status)
+		api.POST("/proposals", proposals.Submit)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 

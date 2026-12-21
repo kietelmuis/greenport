@@ -29,7 +29,7 @@ root.
 Stop the server first, then load the seed files:
 
 ```sh
-sqlite3 greenport.db < test.sql   # base data, sample activities, an editor account
+sqlite3 greenport.db < test.sql   # base data, sample activities
 sqlite3 greenport.db < dummy.sql  # 500 extra dummy activities
 ```
 
@@ -59,29 +59,62 @@ sqlite3 greenport.db "DELETE FROM activities WHERE card_code LIKE 'demo-%';"
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GREENPORT_DB` | `greenport.db` | Path to the SQLite database file. |
+| `GREENPORT_EMAIL` | none, required | Email of the shared account. |
+| `GREENPORT_PASSWORD_HASH` | none, required | bcrypt hash of its password. |
 
-Example: `GREENPORT_DB=/tmp/greenport.db go run .`
+Variables can also go in a `.env` file in the working directory (it is not
+committed). Variables that are already set win over the file.
 
-## Page editors
+## Editing activities
 
-Editors log in at <http://localhost:8080/#/inloggen> and can only change
-activities of their own organizer.
+There is one shared account for the whole site. It can edit every activity,
+including its organizer. Organizations have no accounts. Log in at
+<http://localhost:8080/#/inloggen>. Several people can be logged in at once.
 
-Create one with:
-
-```sh
-go run . add-editor <email> <organizer_id>
-```
-
-The password is read from stdin (minimum 8 characters). List the organizer IDs
-first:
+The password itself is never stored, only its hash. Print the hash for a
+password (read from stdin, minimum 8 characters) with:
 
 ```sh
-sqlite3 greenport.db "SELECT id, name FROM organizers;"
+go run . hash-password
 ```
 
-`add-editor` creates the schema if needed, but the organizer must already exist
-(load `test.sql` or insert one).
+Then put it in `.env`. Wrap the hash in single quotes, because it contains `$`:
+
+```sh
+GREENPORT_EMAIL=info@example.org
+GREENPORT_PASSWORD_HASH='$2a$10$...'
+```
+
+The server does not start without both. In `compose.yaml` write each `$` of the
+hash as `$$`.
+
+## Proposing activities
+
+Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorstellen>,
+without an account. The answers are mailed to the project owner and nothing is
+stored; the owner adds the activity by hand.
+
+The form needs all six mail settings, in `.env` or the environment:
+
+```sh
+GREENPORT_SMTP_HOST=smtp.example.org
+GREENPORT_SMTP_PORT=587
+GREENPORT_SMTP_USER=greenport@example.org
+GREENPORT_SMTP_PASSWORD='change-me'
+GREENPORT_SMTP_FROM=greenport@example.org
+GREENPORT_PROPOSAL_TO=owner@example.org
+```
+
+`GREENPORT_SMTP_FROM` and `GREENPORT_PROPOSAL_TO` are bare addresses, without a
+name. While a setting is missing or invalid the form says it is not available;
+if only some are set, the server names the others in a warning at startup.
+
+Port 465 uses TLS from the start. Other ports, such as 587, must offer
+STARTTLS; only a mail server on `localhost` may be used without encryption.
+
+A visitor can send at most 3 proposals per hour per IP address (per /64 for
+IPv6). Behind a reverse proxy all visitors share the proxy's address, and so
+share that limit.
 
 ## Change the database schema
 
@@ -125,7 +158,8 @@ This setup has no volume: every update starts from a fresh database seeded with
 
 - `main.go` – server setup and routes
 - `activity/` – activity queries and HTTP handlers
-- `auth/` – editor login and sessions
+- `proposal/` – public activity proposal form, sent by email
+- `auth/` – shared account login and sessions
 - `db/` – database connection and models
 - `public/` – frontend (Preact components, CSS, images)
 - `test.sql`, `dummy.sql` – seed data

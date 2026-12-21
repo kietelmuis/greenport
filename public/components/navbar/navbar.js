@@ -8,22 +8,29 @@ function toggleMenu() {
 
 menuButton.addEventListener("click", toggleMenu);
 
-/**
- * Scroll to in-page targets by hand, so the hash router doesn't treat them as routes.
- * Below 1400px (87.5em in the CSS) a menu link also closes the menu.
- */
-for (const link of document.querySelectorAll(
-    '.skip-link, .nav__menu a[href^="#"]',
-)) {
-    link.addEventListener("click", (event) => {
-        event.preventDefault();
-
-        if (link.closest(".nav__menu") && innerWidth < 1400) toggleMenu();
-        document
-            .querySelector(link.getAttribute("href"))
-            ?.scrollIntoView({ behavior: "smooth" });
+/** Below 1400px (87.5em in the CSS) a menu link also closes the menu. */
+for (const link of document.querySelectorAll(".nav a")) {
+    link.addEventListener("click", () => {
+        if (innerWidth < 1400 && document.body.classList.contains("menu-open"))
+            toggleMenu();
     });
 }
+
+function markCurrent() {
+    const hash = location.hash || "#/";
+
+    for (const link of document.querySelectorAll(".nav__menu li a"))
+        link.ariaCurrent = link.getAttribute("href") === hash ? "page" : null;
+}
+
+addEventListener("hashchange", markCurrent);
+markCurrent();
+
+/** Scroll to the skip link target by hand, so the hash router doesn't treat it as a route. */
+document.querySelector(".skip-link").addEventListener("click", (event) => {
+    event.preventDefault();
+    document.querySelector("#content").scrollIntoView({ behavior: "smooth" });
+});
 
 /** Sets `scrolled` on the body to restyle the navbar once the page leaves the top. */
 const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 0);

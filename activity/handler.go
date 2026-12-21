@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"greenport/auth"
 	"greenport/db"
 
 	"github.com/gin-gonic/gin"
@@ -78,7 +77,7 @@ func (handler *Handler) Related(ctx *gin.Context) {
 	respond(ctx, items, err)
 }
 
-// Update saves changes to an activity of the logged-in editor's organizer
+// Update saves changes to an activity, including its organizer,
 // and returns the saved version.
 func (handler *Handler) Update(ctx *gin.Context) {
 	id, ok := idParam(ctx)
@@ -93,8 +92,7 @@ func (handler *Handler) Update(ctx *gin.Context) {
 		return
 	}
 
-	organizerID := auth.OrganizerFrom(ctx)
-	input.ID, input.OrganizerID = id, &organizerID
+	input.ID = id
 
 	if message := clean(&input); message != "" {
 		badRequest(ctx, message)
@@ -102,7 +100,7 @@ func (handler *Handler) Update(ctx *gin.Context) {
 		return
 	}
 
-	if err := update(handler.db.WithContext(ctx.Request.Context()), input, organizerID); err != nil {
+	if err := update(handler.db.WithContext(ctx.Request.Context()), input); err != nil {
 		respond(ctx, nil, err)
 
 		return

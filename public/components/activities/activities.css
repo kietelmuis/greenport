@@ -18,6 +18,21 @@
     max-width: 42rem;
 }
 
+.browser__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s) var(--m);
+}
+
+.browser__propose {
+    display: grid;
+    justify-items: start;
+    gap: var(--xxs);
+    font-weight: 600;
+}
+
 .browser__layout {
     display: grid;
     grid-template-columns: 20rem minmax(0, 1fr);

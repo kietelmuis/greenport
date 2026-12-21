@@ -98,16 +98,7 @@ func (activity *Activity) AfterFind(*gorm.DB) error {
 	return nil
 }
 
-type PageEditor struct {
-	ID           int64
-	Email        string    `gorm:"not null;uniqueIndex"`
-	PasswordHash string    `gorm:"not null"`
-	OrganizerID  int64     `gorm:"not null"`
-	CreatedAt    time.Time `gorm:"not null;default:CURRENT_TIMESTAMP"`
-}
-
 type Session struct {
 	TokenHash string    `gorm:"primaryKey"`
-	EditorID  int64     `gorm:"not null"`
 	ExpiresAt time.Time `gorm:"not null"`
 }
