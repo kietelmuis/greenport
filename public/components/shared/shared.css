@@ -169,8 +169,8 @@ body {
 }
 
 .tag--accent {
-    background: var(--gc-dark);
-    color: var(--color-white);
+    background: var(--color-green);
+    color: var(--gc-dark);
 }
 
 .empty {
@@ -259,11 +259,6 @@ body {
 
 .detail__hero .tag {
     background: var(--color-light);
-    color: var(--gc-dark);
-}
-
-.detail__hero .tag--accent {
-    background: var(--color-green);
     color: var(--gc-dark);
 }
 

@@ -205,6 +205,7 @@ export function List({ hidden, listVisit }) {
                 html`<${Card}
                     key=${activity.id}
                     activity=${activity}
+                    picked=${query.picked}
                     enterIndex=${data.newIds.includes(activity.id) ? data.newIds.indexOf(activity.id) : null}
                 />`,
         );
