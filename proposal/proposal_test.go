@@ -13,12 +13,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/mail"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"greenport/db"
 
 	"github.com/gin-gonic/gin"
 )
@@ -336,7 +339,7 @@ func TestSubmitRateLimit(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	server, roots := startSMTP(t, "plain")
-	handler := NewHandler(testConfig(server.port, nil), nil)
+	handler := NewHandler(testConfig(server.port, nil), db.Connect("file:"+filepath.Join(t.TempDir(), "test.db")+"?_time_format=sqlite"))
 	handler.config.roots = roots
 
 	router := gin.New()

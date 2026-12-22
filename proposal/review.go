@@ -40,9 +40,43 @@ func (handler *Handler) keep(values map[string]string) (string, error) {
 	}).Error
 }
 
-// Review shows the holder of a confirmation link what they are about to publish.
+// List returns the waiting proposals, newest first. Their ID is the hash of the
+// mail token, so the list reveals no link.
+func (handler *Handler) List(ctx *gin.Context) {
+	var stored []db.Proposal
+
+	err := handler.db.WithContext(ctx.Request.Context()).
+		Where("expires_at > ?", time.Now().UTC()).Order("expires_at DESC").Find(&stored).Error
+	if err != nil {
+		rejectLink(ctx, err)
+
+		return
+	}
+
+	proposals := []gin.H{}
+
+	for _, item := range stored {
+		var values map[string]string
+		if err := json.Unmarshal([]byte(item.Answers), &values); err != nil {
+			rejectLink(ctx, err)
+
+			return
+		}
+
+		proposals = append(proposals, gin.H{
+			"id":           item.TokenHash,
+			"title":        values["title"],
+			"organization": values["organization"],
+			"submitted":    item.ExpiresAt.Add(-confirmWindow),
+		})
+	}
+
+	ctx.JSON(http.StatusOK, proposals)
+}
+
+// Review shows the holder of a confirmation link, or someone logged in, what they are about to publish.
 func (handler *Handler) Review(ctx *gin.Context) {
-	_, values, err := find(handler.db.WithContext(ctx.Request.Context()), readToken(ctx))
+	_, values, err := find(handler.db.WithContext(ctx.Request.Context()), proposalID(ctx))
 	if err != nil {
 		rejectLink(ctx, err)
 
@@ -56,10 +90,10 @@ func (handler *Handler) Review(ctx *gin.Context) {
 // mail scanners that open the link publish nothing.
 func (handler *Handler) Confirm(ctx *gin.Context) {
 	var id int64
-	token := readToken(ctx)
+	key := proposalID(ctx)
 
 	err := handler.db.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
-		stored, values, err := find(tx, token)
+		stored, values, err := find(tx, key)
 		if err != nil {
 			return err
 		}
@@ -80,8 +114,13 @@ func (handler *Handler) Confirm(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"id": id})
 }
 
-// readToken takes the secret from the request body; empty when there is none.
-func readToken(ctx *gin.Context) string {
+// proposalID says which proposal is meant: the one in the path, which only
+// logged in routes have, or else the one that the secret in the body belongs to.
+func proposalID(ctx *gin.Context) string {
+	if id := ctx.Param("id"); id != "" {
+		return id
+	}
+
 	var input struct {
 		Token string `json:"token"`
 	}
@@ -91,13 +130,13 @@ func readToken(ctx *gin.Context) string {
 		return ""
 	}
 
-	return input.Token
+	return hashToken(input.Token)
 }
 
 // Reject throws a proposal away without publishing it.
 func (handler *Handler) Reject(ctx *gin.Context) {
 	result := handler.db.WithContext(ctx.Request.Context()).
-		Delete(&db.Proposal{TokenHash: hashToken(readToken(ctx))})
+		Delete(&db.Proposal{TokenHash: proposalID(ctx)})
 
 	err := result.Error
 	if err == nil && result.RowsAffected == 0 {
@@ -113,12 +152,12 @@ func (handler *Handler) Reject(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-// find loads the unexpired proposal that belongs to token.
-func find(query *gorm.DB, token string) (db.Proposal, map[string]string, error) {
+// find loads an unexpired proposal.
+func find(query *gorm.DB, id string) (db.Proposal, map[string]string, error) {
 	var stored db.Proposal
 	var values map[string]string
 
-	err := query.Where("token_hash = ? AND expires_at > ?", hashToken(token), time.Now().UTC()).Take(&stored).Error
+	err := query.Where("token_hash = ? AND expires_at > ?", id, time.Now().UTC()).Take(&stored).Error
 	if err != nil {
 		return stored, nil, err
 	}

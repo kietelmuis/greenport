@@ -26,6 +26,8 @@ func TestConfirmOnce(t *testing.T) {
 	router.POST("/review", handler.Review)
 	router.POST("/confirm", handler.Confirm)
 	router.POST("/reject", handler.Reject)
+	router.GET("/pending", handler.List)
+	router.POST("/pending/:id/reject", handler.Reject)
 
 	call := func(path, token string) int {
 		body, _ := json.Marshal(map[string]string{"token": token})
@@ -85,5 +87,22 @@ func TestConfirmOnce(t *testing.T) {
 	token, _ := handler.keep(proposalInput(map[string]string{"theme": "gone", "organization": "Nieuw"}))
 	if code := call("/confirm", token); code != http.StatusUnprocessableEntity || count(&db.Organizer{}) != 1 {
 		t.Errorf("unknown theme: %d", code)
+	}
+
+	listed, _ := handler.keep(proposalInput(nil))
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/pending", nil))
+
+	// the newest is first; the list must not give away the mail link
+	var pending []struct{ ID, Title string }
+	_ = json.Unmarshal(response.Body.Bytes(), &pending)
+	if len(pending) == 0 || pending[0].ID != hashToken(listed) || strings.Contains(response.Body.String(), listed) {
+		t.Fatalf("list: %s", response.Body)
+	}
+
+	response = httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/pending/"+pending[0].ID+"/reject", nil))
+	if response.Code != http.StatusOK || call("/review", listed) != http.StatusNotFound {
+		t.Errorf("reject by id: %d", response.Code)
 	}
 }

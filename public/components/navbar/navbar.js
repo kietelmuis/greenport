@@ -1,3 +1,5 @@
+import { getToken } from "../shared/data.js";
+
 const menuButton = document.querySelector(".nav__button");
 
 /** Opens or closes the mobile menu; the CSS reacts to `menu-open` on the body. */
@@ -41,6 +43,18 @@ function markCurrent() {
 
 addEventListener("hashchange", markCurrent);
 markCurrent();
+
+/** Logged in, the menu has the proposals tab instead of the login button. */
+function showAccount() {
+    const loggedIn = !!getToken();
+    document.querySelector("#pending").hidden = !loggedIn;
+
+    for (const link of document.querySelectorAll('.nav a[href="#/inloggen"]'))
+        link.hidden = loggedIn;
+}
+
+addEventListener("hashchange", showAccount);
+showAccount();
 
 /** Scroll to the skip link target by hand, so the hash router doesn't treat it as a route. */
 document.querySelector(".skip-link").addEventListener("click", (event) => {

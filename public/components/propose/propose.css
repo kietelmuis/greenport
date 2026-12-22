@@ -181,3 +181,36 @@
 .grecaptcha-badge {
     visibility: hidden;
 }
+
+.propose__list {
+    display: grid;
+    gap: var(--xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.propose__list a {
+    display: grid;
+    gap: var(--xxs);
+    padding: var(--s) var(--m);
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    background: var(--color-white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.propose__list a:hover strong {
+    text-decoration: underline;
+}
+
+.propose__list a:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.propose__list span {
+    color: var(--color-placeholder);
+}

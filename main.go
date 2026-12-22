@@ -66,6 +66,12 @@ func main() {
 		api.POST("/proposals/review", proposals.Review)
 		api.POST("/proposals/confirm", proposals.Confirm)
 		api.POST("/proposals/reject", proposals.Reject)
+
+		pending := api.Group("/proposals/pending", authenticator.Require())
+		pending.GET("", proposals.List)
+		pending.GET("/:id", proposals.Review)
+		pending.POST("/:id/confirm", proposals.Confirm)
+		pending.POST("/:id/reject", proposals.Reject)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 
