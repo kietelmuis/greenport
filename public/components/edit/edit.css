@@ -163,7 +163,7 @@
     gap: var(--s);
 }
 
-.edit h3 {
+.edit h2 {
     margin: 0;
     line-height: 1.5rem;
     font-size: 0.75rem;
@@ -212,10 +212,13 @@
     border-color: var(--gc-dark);
 }
 
-.dd__button:focus-visible,
 .dd__button[aria-expanded="true"] {
-    outline: none;
     border-color: var(--gc-dark);
+}
+
+.dd__button:focus-visible {
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 2px;
 }
 
 .dd__value {

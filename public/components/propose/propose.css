@@ -38,9 +38,6 @@
     color: var(--color-placeholder);
 }
 
-.propose input:focus-visible,
-.propose textarea:focus-visible,
-.propose .dd__button:focus-visible,
 .propose__panel .button:focus-visible {
     outline: 2px solid var(--gc-dark);
     outline-offset: 2px;

@@ -157,12 +157,12 @@ export function Edit({ activity, filterOptions }) {
 			</header>
 			<div class="edit__main">
 				<section class="edit__section">
-					<h3>Inhoud</h3>
+					<h2>Inhoud</h2>
 					<${Field} label="Titel"><input name="title" required defaultValue=${activity.title} /><//>
 					<${Field} label="Beschrijving"><textarea name="description" required rows="6" defaultValue=${activity.description}></textarea><//>
 				</section>
 				<section class="edit__section">
-					<h3>Vereisten</h3>
+					<h2>Vereisten</h2>
 					<div class="edit__row">
 						<${Field} label="Benodigdheden"><textarea name="requirements" defaultValue=${activity.requirements ?? ""}></textarea><//>
 						<${Field} label="Voorkennis"><textarea name="prerequisites" defaultValue=${activity.prerequisites ?? ""}></textarea><//>
@@ -171,7 +171,7 @@ export function Edit({ activity, filterOptions }) {
 				<div class="edit__pair">
 					<div class="edit__section">
 						<section class="edit__section">
-							<h3>Indeling</h3>
+							<h2>Indeling</h2>
 							${select("organizer_id", "Organisator", filterOptions.organizers)}
 							${select("target_group_id", "Doelgroep", filterOptions.target_groups, true)}
 							${select("sub_target_group_id", "Sub-doelgroep", filterOptions.sub_target_groups)}
@@ -183,7 +183,7 @@ export function Edit({ activity, filterOptions }) {
 					<div class="edit__section">
 						<section class="edit__section">
 							<div class="edit__sechead">
-								<h3>Contact</h3>
+								<h2>Contact</h2>
 								<${Switch} label="Contactgegevens tonen" checked=${showContact} onChange=${(event) => setShowContact(event.target.checked)} />
 							</div>
 							<${Field} label="Contactpersoon"><input name="contact_person" defaultValue=${activity.contact_person ?? ""} disabled=${!showContact} /><//>

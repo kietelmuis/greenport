@@ -99,7 +99,8 @@ body {
 .card:focus-visible {
     border-color: var(--color-green);
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
-    outline: none;
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 2px;
 }
 
 .card h3 {
@@ -376,6 +377,12 @@ body {
 .form__field textarea:focus {
     outline: none;
     border-color: var(--gc-dark);
+}
+
+.form__field input:focus-visible,
+.form__field textarea:focus-visible {
+    outline: 2px solid var(--gc-dark);
+    outline-offset: 2px;
 }
 
 .form__field input:disabled,
