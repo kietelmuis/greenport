@@ -21,41 +21,27 @@ const Section = ({ title, text }) =>
     text &&
     html`<section class="detail__section"><h2>${title}</h2><p>${text}</p></section>`;
 
-/** Embedded Google Maps search for `name`, with a link to open it. */
-function Location({ name }) {
-    const query = encodeURIComponent(name);
-
-    return html`
-		<section class="location">
-			<h3>Locatie</h3>
-			<p class="location__name">${name}</p>
-			<iframe class="location__map" title=${`Kaart van ${name}`} src=${`https://www.google.com/maps?q=${query}&hl=nl&output=embed`} loading="lazy" referrerpolicy="no-referrer"></iframe>
-			<a class="button is-style-ghost" href=${`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener">Open in Google Maps</a>
-		</section>`;
-}
-
 const ContactLink = ({ href, text, ...props }) => html`
 	<a class="contact__link" href=${href} ...${props}>${text}<${Icon} className="contact__link-icon" name="external" /></a>`;
 
-/** Contact person and email; falls back to the organizer's name when only an email is known. */
+function OrganizerName({ organizer }) {
+    const website = safeUrl(organizer.website);
+
+    if (!website) return organizer.name;
+
+    return html`<${ContactLink} href=${website} text=${organizer.name} target="_blank" rel="noopener" />`;
+}
+
+/** Contact person, email and organizer, as far as they are known. */
 function Contact({ activity }) {
-    const name =
-        activity.contact_person ??
-        (activity.contact_email
-            ? (activity.organizer?.name ?? "Contact")
-            : null);
+    const { contact_person, contact_email, organizer } = activity;
 
     return html`
 		<aside class="contact">
-			<h3>Contactpersoon</h3>
-			${
-                name
-                    ? html`<div>
-						<p class="contact__name">${name}</p>
-						${activity.contact_email && html`<${ContactLink} href=${`mailto:${activity.contact_email}`} text=${activity.contact_email} />`}
-					</div>`
-                    : html`<p class="contact__none">Geen contactpersoon bekend voor deze activiteit.</p>`
-            }
+			<h3>Contact</h3>
+			${contact_person && html`<p class="contact__name">${contact_person}</p>`}
+			${contact_email && html`<${ContactLink} href=${`mailto:${contact_email}`} text=${contact_email} />`}
+			${organizer && html`<p class="contact__org"><${OrganizerName} organizer=${organizer} /></p>`}
 		</aside>`;
 }
 
@@ -105,6 +91,8 @@ export function Detail({ activity }) {
         activity.duration_bucket?.label,
     ].filter(Boolean);
     const url = safeUrl(activity.url);
+    const hasContact =
+        activity.contact_person || activity.contact_email || activity.organizer;
 
     return html`
 		<header class=${activity.theme ? "detail__hero detail__hero--image" : "detail__hero"}>
@@ -120,23 +108,21 @@ export function Detail({ activity }) {
 				</div>
 				<div class="header__caption">
 					<h1 lang="nl">${activity.title}</h1>
-					${activity.organizer && html`<p class="detail__org">${activity.organizer.name}</p>`}
+					${activity.organizer && html`<p class="detail__org"><${OrganizerName} organizer=${activity.organizer} /></p>`}
 					<${Tags} activity=${activity} extra=${details} />
 				</div>
 			</div>
 			${activity.theme && html`<${ThemeImage} theme=${activity.theme} />`}
 		</header>
-		<div class="detail__layout">
-			<div class="detail__main">
-				<${Section} title="Beschrijving" text=${activity.description} />
-				<${Section} title="Benodigdheden" text=${activity.requirements} />
-				<${Section} title="Voorkennis" text=${activity.prerequisites} />
-				<div class="detail__info">
-					<${Contact} activity=${activity} />
-					${url && html`<${Website} url=${url} />`}
-				</div>
+		<div class="detail__main">
+			<${Section} title="Beschrijving" text=${activity.description} />
+			<${Section} title="Benodigdheden" text=${activity.requirements} />
+			<${Section} title="Voorkennis" text=${activity.prerequisites} />
+			<div class="detail__info">
+				${hasContact && html`<${Contact} activity=${activity} />`}
+				${url && html`<${Website} url=${url} />`}
+				${!hasContact && !url && html`<p class="contact__none">Geen contactpersoon bekend voor deze activiteit.</p>`}
 			</div>
-			<div class="detail__side">${activity.organizer && html`<${Location} name=${activity.organizer.name} />`}</div>
 		</div>
 		<${Related} id=${activity.id} />`;
 }
