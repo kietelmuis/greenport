@@ -89,6 +89,16 @@ function Related({ id }) {
     );
 }
 
+/** Decorative image named after the theme; themes without a file fall back to general. */
+function ThemeImage({ theme }) {
+    const fallBack = ({ currentTarget }) => {
+        if (!currentTarget.src.endsWith("/general.webp"))
+            currentTarget.src = "img/themes/general.webp";
+    };
+
+    return html`<img class="detail__image" src=${`img/themes/${encodeURIComponent(theme.name)}.webp`} alt="" width="1500" height="1000" onError=${fallBack} />`;
+}
+
 /** Page for one activity, with an edit link when logged in. */
 export function Detail({ activity }) {
     const details = [
@@ -97,19 +107,24 @@ export function Detail({ activity }) {
     const url = safeUrl(activity.url);
 
     return html`
-		<header class="detail__hero">
-			<${BackLink} href="#/">Alle activiteiten<//>
-			<div class="header__caption">
-				<h1>${activity.title}</h1>
-				${activity.organizer && html`<p class="detail__org">${activity.organizer.name}</p>`}
-				<${Tags} activity=${activity} extra=${details} />
+		<header class=${activity.theme ? "detail__hero detail__hero--image" : "detail__hero"}>
+			<div class="detail__intro">
+				<div class="detail__bar">
+					<${BackLink} href="#/">Alle activiteiten<//>
+					${
+                        getToken() &&
+                        html`<a class="detail__edit" href=${`#/activiteit/${activity.id}/bewerken`} title="Bewerken" aria-label="Activiteit bewerken">
+						<${Icon} className="detail__edit-icon" name="pencil" />
+					</a>`
+                    }
+				</div>
+				<div class="header__caption">
+					<h1 lang="nl">${activity.title}</h1>
+					${activity.organizer && html`<p class="detail__org">${activity.organizer.name}</p>`}
+					<${Tags} activity=${activity} extra=${details} />
+				</div>
 			</div>
-			${
-                getToken() &&
-                html`<a class="detail__edit" href=${`#/activiteit/${activity.id}/bewerken`} title="Bewerken" aria-label="Activiteit bewerken">
-				<${Icon} className="detail__edit-icon" name="pencil" />
-			</a>`
-            }
+			${activity.theme && html`<${ThemeImage} theme=${activity.theme} />`}
 		</header>
 		<div class="detail__layout">
 			<div class="detail__main">
