@@ -2,12 +2,15 @@ import { html, render } from "./preact.js";
 import { fetchJson, getActivity, getToken } from "./shared/data.js";
 import { Detail } from "./activity/detail.js";
 import { Edit } from "./edit/edit.js";
+import { Propose } from "./propose/propose.js";
+import { Review } from "./propose/review.js";
 import { List } from "./activities/list.js";
 import { Forgot, Signin } from "./signin/signin.js";
 import { prefersReducedMotion } from "./shared/ui.js";
 
 const root = document.querySelector("#content");
 const AUTH_PAGES = { "#/inloggen": Signin, "#/wachtwoord-vergeten": Forgot };
+const PROPOSE_HASH = "#/activiteit-voorstellen";
 
 let listVisit = 0;
 let onList = true;
@@ -30,12 +33,21 @@ async function route() {
     const hash = location.hash;
     const match = hash.match(/^#\/activiteit\/(\d+)(\/bewerken)?$/);
     const editing = !!match?.[2];
+    const reviewToken = hash.match(/^#\/voorstel\/(\w+)$/)?.[1];
 
     if (editing && !getToken()) {
         location.hash = "#/inloggen";
 
         return;
     }
+
+    const proposing = hash === PROPOSE_HASH;
+    const proposeData = proposing
+        ? await Promise.all([
+              fetchJson("proposals").catch(() => null),
+              fetchJson("activities/filters").catch(() => null),
+          ])
+        : null;
 
     const activity = match && (await getActivity(Number(match[1])));
     const filterOptions =
@@ -48,7 +60,10 @@ async function route() {
     const AuthPage = AUTH_PAGES[hash];
     let view = null;
 
-    if (AuthPage) view = html`<${AuthPage} />`;
+    if (proposing)
+        view = html`<${Propose} enabled=${proposeData[0]?.enabled} recaptcha=${proposeData[0]?.recaptcha} filterOptions=${proposeData[1]} />`;
+    else if (reviewToken) view = html`<${Review} token=${reviewToken} />`;
+    else if (AuthPage) view = html`<${AuthPage} />`;
     else if (editing && activity)
         view = html`<${Edit} activity=${activity} filterOptions=${filterOptions} />`;
     else if (activity) view = html`<${Detail} activity=${activity} />`;

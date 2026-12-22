@@ -64,6 +64,7 @@ sqlite3 greenport.db "DELETE FROM activities WHERE card_code LIKE 'demo-%';"
 
 Variables can also go in a `.env` file in the working directory (it is not
 committed). Variables that are already set win over the file.
+Start from the example: `cp .env.example .env`.
 
 ## Editing activities
 
@@ -87,6 +88,48 @@ GREENPORT_PASSWORD_HASH='$2a$10$...'
 
 The server does not start without both. In `compose.yaml` write each `$` of the
 hash as `$$`.
+
+## Proposing activities
+
+Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorstellen>,
+without an account. The answers are mailed to the project owner and nothing is
+stored; the owner adds the activity by hand.
+
+The form needs all six mail settings, in `.env` or the environment:
+
+```sh
+GREENPORT_SMTP_HOST=smtp.example.org
+GREENPORT_SMTP_PORT=587
+GREENPORT_SMTP_USER=greenport@example.org
+GREENPORT_SMTP_PASSWORD='change-me'
+GREENPORT_SMTP_FROM=greenport@example.org
+GREENPORT_PROPOSAL_TO=owner@example.org
+```
+
+`GREENPORT_SMTP_FROM` and `GREENPORT_PROPOSAL_TO` are bare addresses, without a
+name. While a setting is missing or invalid the form says it is not available;
+if only some are set, the server names the others in a warning at startup.
+
+Set `GREENPORT_PUBLIC_URL` to the address of the site to get a confirm button
+in the mail. The proposal is then stored until it is confirmed or rejected, for at
+most 90 days. The button opens a page on the site; confirming there adds the activity,
+including the contact person and email, and the organizer if it is new. Anyone
+who has the mail can confirm or reject, without logging in.
+
+Port 465 uses TLS from the start. Other ports, such as 587, must offer
+STARTTLS; only a mail server on `localhost` may be used without encryption.
+
+Sending also takes a robot check: the browser solves a small proof of work, with
+no outside service or keys. It stops simple spam scripts, not a determined one.
+Browsers only allow it over HTTPS or on `localhost`.
+
+To use Google reCAPTCHA v3 instead, set `GREENPORT_RECAPTCHA_SITE_KEY` and
+`GREENPORT_RECAPTCHA_SECRET`, and add the site's domain to the key. Visitors'
+browsers then load Google's script on the form.
+
+A visitor can send at most 3 proposals per hour per IP address (per /64 for
+IPv6). Behind a reverse proxy all visitors share the proxy's address, and so
+share that limit.
 
 ## Change the database schema
 
@@ -130,6 +173,7 @@ This setup has no volume: every update starts from a fresh database seeded with
 
 - `main.go` – server setup and routes
 - `activity/` – activity queries and HTTP handlers
+- `proposal/` – public activity proposal form, sent by email
 - `auth/` – shared account login and sessions
 - `db/` – database connection and models
 - `public/` – frontend (Preact components, CSS, images)
