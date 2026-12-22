@@ -18,6 +18,21 @@
     max-width: 42rem;
 }
 
+.browser__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s) var(--m);
+}
+
+.browser__propose {
+    display: grid;
+    justify-items: start;
+    gap: var(--xxs);
+    font-weight: 600;
+}
+
 .browser__layout {
     display: grid;
     grid-template-columns: 20rem minmax(0, 1fr);
@@ -113,9 +128,16 @@
 }
 
 .search:focus {
-    outline: none;
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
     border-color: var(--color-green);
     box-shadow: 0 0 0 4px rgba(60, 204, 42, 0.3);
+}
+
+.chip:focus-visible,
+.filters__reset:focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
 }
 
 .filter-group {

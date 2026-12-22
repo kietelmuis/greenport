@@ -472,10 +472,12 @@ body:before {
     }
 }
 
-.nav__menu ul li a:hover {
-    color: #1dbcef;
-    -webkit-transition: 0.3s all ease;
-    transition: 0.3s all ease;
+.nav__menu ul li a:hover,
+.nav__menu ul li a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-color: var(--color-green);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
 }
 
 .nav__menu ul li ul {
@@ -1269,6 +1271,149 @@ body::before {
     }
 }
 
+.nav__right {
+    gap: var(--xs);
+}
+
+@media (max-width: 47.99875em) {
+    .nav .nav__right .button {
+        padding-inline: 1em;
+        font-size: 0.8rem;
+    }
+}
+
+/* keep the way out quiet, so Inloggen stays the only solid button */
+.nav .button.is-style-ghost:hover,
+.nav .button.is-style-ghost:focus {
+    background: rgba(20, 52, 20, 0.08);
+    color: var(--color-primary);
+}
+
+.menu-open .nav .button.is-style-ghost {
+    border-color: rgba(254, 255, 250, 0.5);
+    color: var(--gc-white);
+}
+
+.menu-open .nav .button.is-style-ghost:hover,
+.menu-open .nav .button.is-style-ghost:focus {
+    border-color: var(--gc-white);
+    background: rgba(254, 255, 250, 0.14);
+}
+
+.nav__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xs);
+    padding: var(--m) var(--nav-inset);
+}
+
+.nav__actions .button {
+    text-align: center;
+}
+
+.nav__actions .button::after {
+    display: none;
+}
+
+/* dark green buttons would vanish on the open menu */
+.menu-open .nav .button.is-style-primary {
+    background: var(--color-green);
+    color: var(--gc-dark);
+}
+
+.menu-open .nav .button.is-style-primary:hover,
+.menu-open .nav .button.is-style-primary:focus {
+    background: var(--color-light);
+}
+
+/* lines the open menu up with the logo */
+.nav {
+    --nav-inset: calc(2.5% + 0.625rem + 30px);
+}
+
+@media (min-width: 40em) {
+    .nav {
+        --nav-inset: calc(2.5% + 1.09375rem + 30px);
+    }
+}
+
+@media (max-width: 87.49875em) {
+    .nav__menu ul li {
+        padding-inline: var(--nav-inset);
+    }
+}
+
+@media (max-width: 87.49875em) {
+    .nav__menu {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        padding-bottom: var(--s);
+        background: #143414 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cg fill='none' stroke='%233ccc2a' stroke-opacity='.12' stroke-width='34' stroke-dasharray='52.3 9'%3E%3Ccircle cx='185' cy='70' r='39' transform='rotate(51.6 185 70)'/%3E%3Ccircle cx='70' cy='185' r='39' transform='rotate(51.6 70 185)'/%3E%3Ccircle cx='185' cy='300' r='39' transform='rotate(51.6 185 300)'/%3E%3Ccircle cx='300' cy='185' r='39' transform='rotate(51.6 300 185)'/%3E%3C/g%3E%3C/svg%3E") no-repeat right -5rem bottom -5rem / 22rem;
+    }
+
+    .nav__menu:after {
+        content: none;
+    }
+
+    .nav__menu ul {
+        flex-shrink: 0;
+    }
+
+    .nav__menu ul li a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s);
+        padding-block: 0.35em;
+        font-size: clamp(1.25rem, 5.6vw, 1.75rem);
+        white-space: normal;
+    }
+
+    .nav__menu ul li a::after {
+        content: "\2192";
+        color: var(--color-green);
+    }
+
+    .nav__menu ul li a:hover,
+    .nav__menu ul li a[aria-current="page"] {
+        color: var(--color-green);
+        text-decoration: none;
+    }
+
+    .nav__actions {
+        flex-shrink: 0;
+        margin-top: auto;
+    }
+
+    .menu-open .nav__menu ul li,
+    .menu-open .nav__actions {
+        animation: menu-in 0.45s var(--ease-ios, ease-out) 0.05s backwards;
+    }
+
+    .menu-open .nav__menu ul li:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    .menu-open .nav__actions {
+        animation-delay: 0.16s;
+    }
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-open .nav__menu ul li,
+    .menu-open .nav__actions {
+        animation: none;
+    }
+}
+
 #logout[hidden] {
     display: none;
 }
@@ -1299,4 +1444,33 @@ body::before {
     .nav__menu ul li {
         padding: 0 8px;
     }
+}
+
+/* the logout button sits among the links, so the open menu styles it like one */
+@media (max-width: 87.49875em) {
+    .nav__logout {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: 0.35em;
+        font-size: clamp(1.25rem, 5.6vw, 1.75rem);
+    }
+
+    .nav__logout::after {
+        content: "\2192";
+        color: var(--color-green);
+    }
+
+    .nav__logout:hover {
+        color: var(--color-green);
+    }
+}
+
+.nav__menu ul li[hidden] {
+    display: none;
+}
+
+.nav .button[hidden] {
+    display: none !important;
 }
