@@ -1414,6 +1414,59 @@ body::before {
     }
 }
 
+#logout[hidden] {
+    display: none;
+}
+
+.nav__logout {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nav__logout:hover {
+    color: #1dbcef;
+}
+
+@media print, screen and (max-width: 87.49875em) {
+    .nav__logout {
+        color: #fff;
+        font-size: 1rem;
+    }
+}
+
+@media print, screen and (min-width: 87.5em) {
+    .nav__menu ul li {
+        padding: 0 8px;
+    }
+}
+
+/* the logout button sits among the links, so the open menu styles it like one */
+@media (max-width: 87.49875em) {
+    .nav__logout {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: 0.35em;
+        font-size: clamp(1.25rem, 5.6vw, 1.75rem);
+    }
+
+    .nav__logout::after {
+        content: "\2192";
+        color: var(--color-green);
+    }
+
+    .nav__logout:hover {
+        color: var(--color-green);
+    }
+}
+
 .nav__menu ul li[hidden] {
     display: none;
 }

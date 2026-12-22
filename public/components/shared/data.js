@@ -14,6 +14,11 @@ export function saveToken(token, remember) {
     else localStorage.removeItem(TOKEN_KEY);
 }
 
+export function removeToken() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+}
+
 /** GETs an API path as JSON; throws on a non-2xx response. */
 export async function fetchJson(path, signal) {
     const response = await fetch(`/api/${path}`, { signal });
@@ -34,6 +39,11 @@ export async function sendJson(method, path, body, errors = {}) {
         },
         body: JSON.stringify(body),
     });
+
+    if (response.status === 401 && token) {
+        removeToken();
+        location.hash = "#/inloggen";
+    }
 
     if (errors[response.status]) throw new Error(errors[response.status]);
     const data = await response.json().catch(() => ({}));

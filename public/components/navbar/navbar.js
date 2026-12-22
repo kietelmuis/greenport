@@ -1,4 +1,4 @@
-import { getToken } from "../shared/data.js";
+import { getToken, removeToken, sendJson } from "../shared/data.js";
 
 const menuButton = document.querySelector(".nav__button");
 
@@ -66,3 +66,26 @@ document.querySelector(".skip-link").addEventListener("click", (event) => {
 const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 0);
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
+
+const logoutItem = document.querySelector("#logout");
+
+function updateLogout() {
+    logoutItem.hidden = !getToken();
+}
+
+async function logout() {
+    try {
+        await sendJson("POST", "logout");
+    } catch (error) {
+        console.error(error);
+    }
+
+    removeToken();
+    updateLogout();
+    if (document.body.classList.contains("menu-open")) toggleMenu();
+    location.hash = "#/inloggen";
+}
+
+logoutItem.addEventListener("click", logout);
+addEventListener("hashchange", updateLogout);
+updateLogout();
