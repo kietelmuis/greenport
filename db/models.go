@@ -98,6 +98,13 @@ func (activity *Activity) AfterFind(*gorm.DB) error {
 	return nil
 }
 
+// Proposal is a submitted activity waiting to be confirmed from its mail.
+type Proposal struct {
+	TokenHash string    `gorm:"primaryKey"`
+	Answers   string    `gorm:"not null"`
+	ExpiresAt time.Time `gorm:"not null"`
+}
+
 type Session struct {
 	TokenHash string    `gorm:"primaryKey"`
 	ExpiresAt time.Time `gorm:"not null"`

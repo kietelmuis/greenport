@@ -19,28 +19,37 @@ export const Icon = ({ className, name }) => html`
 		</svg>
 	</span>`;
 
-/** An activity's category labels plus any `extra` ones; the first is accented. */
-export function Tags({ activity, extra = [] }) {
-    const names = [
-        activity.target_group?.name,
-        activity.sub_target_group?.name,
-        activity.theme?.name,
-        activity.format_type?.name,
-    ].filter(Boolean);
+/** An activity's category labels plus any `extra` ones; labels that match a `picked` filter are accented. */
+export function Tags({ activity, extra = [], picked = [] }) {
+    const tags = [
+        { key: "target_group_id", name: activity.target_group?.name },
+        { key: "sub_target_group_id", name: activity.sub_target_group?.name },
+        { key: "theme_id", name: activity.theme?.name },
+        { key: "format_type_id", name: activity.format_type?.name },
+    ].filter((tag) => tag.name);
+
+    const isPicked = (key) =>
+        picked.some(
+            ([pickedKey, id]) => pickedKey === key && id === activity[key],
+        );
 
     return html`
 		<div class="tags">
-			${names.map((name, index) => html`<span class=${index === 0 ? "tag tag--accent" : "tag"}>${name}</span>`)}
+			${tags.map(({ key, name }) =>
+                isPicked(key)
+                    ? html`<span class="tag tag--accent">✓ ${name}</span>`
+                    : html`<span class="tag">${name}</span>`,
+            )}
 			${extra.map((label) => html`<span class="tag">${label}</span>`)}
 		</div>`;
 }
 
 /** Link to an activity; `enterIndex` staggers the enter animation, leave it empty for none. */
-export const Card = ({ activity, enterIndex }) => html`
+export const Card = ({ activity, enterIndex, picked }) => html`
 	<a class=${enterIndex == null ? "card" : "card enter"} style=${enterIndex == null ? null : `--i:${Math.min(enterIndex, 10)}`} href=${`#/activiteit/${activity.id}`}>
 		<h3>${activity.title}</h3>
 		${activity.organizer && html`<span class="card__org">${activity.organizer.name}</span>`}
-		<${Tags} activity=${activity} />
+		<${Tags} activity=${activity} picked=${picked} />
 		<p>${activity.description}</p>
 		<${Icon} className="card__more" name="next" />
 	</a>`;
