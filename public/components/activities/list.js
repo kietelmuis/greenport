@@ -192,7 +192,7 @@ export function List({ hidden, listVisit }) {
 
     let cards = null;
     if (error)
-        cards = html`<div class="empty">
+        cards = html`<div class="empty" role="alert">
             Kon activiteiten niet laden (${error}).
         </div>`;
     else if (data && !data.items.length)
@@ -211,11 +211,17 @@ export function List({ hidden, listVisit }) {
 
     return html` <div id="list-view" hidden=${hidden}>
         <header class="browser__intro header__caption">
-            <h1>Ontdek <span>activiteiten</span></h1>
-            <p>
-                Filter op doelgroep, thema en toepassing en open een activiteit
-                voor de volledige beschrijving en contactpersoon.
-            </p>
+            <div>
+                <h1>Ontdek <span>activiteiten</span></h1>
+                <p>
+                    Filter op doelgroep, thema en toepassing en open een activiteit
+                    voor de volledige beschrijving en contactpersoon.
+                </p>
+            </div>
+            <div class="browser__propose">
+                <span>Mist je activiteit?</span>
+                <a class="button is-style-ghost" href="#/activiteit-voorstellen">Activiteit voorstellen</a>
+            </div>
         </header>
         <div class="browser__layout">
             <aside class="filters" aria-label="Filters">
@@ -241,9 +247,9 @@ export function List({ hidden, listVisit }) {
                     ${data && html`<${FilterGroups} filters=${data.filters} picked=${query.picked} onToggle=${toggle} />`}
                 </div>
             </aside>
-            <section class="results" aria-live="polite" ref=${resultsRef}>
+            <section class="results" ref=${resultsRef}>
                 <div class="results__bar">
-                    <strong>Resultaten</strong><span id="count">${count}</span>
+                    <strong>Resultaten</strong><span id="count" role="status">${count}</span>
                 </div>
                 <div class="grid">${cards}</div>
                 ${data && html`<${Pager} page=${data.page} total=${data.total} onPage=${goTo} />`}

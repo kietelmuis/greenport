@@ -10,6 +10,16 @@ services:
             # Test account only. The password is testpass1.
             GREENPORT_EMAIL: "editor@example.test"
             GREENPORT_PASSWORD_HASH: "$$2a$$10$$xQaO6DGs1iIIkq49v.zt.eLWd0MB6MBpwZAiGGpV7pRnOaQrIARti"
+            # Mail settings for the proposal form, taken from .env or your shell.
+            GREENPORT_SMTP_HOST: "${GREENPORT_SMTP_HOST:-}"
+            GREENPORT_SMTP_PORT: "${GREENPORT_SMTP_PORT:-}"
+            GREENPORT_SMTP_USER: "${GREENPORT_SMTP_USER:-}"
+            GREENPORT_SMTP_PASSWORD: "${GREENPORT_SMTP_PASSWORD:-}"
+            GREENPORT_SMTP_FROM: "${GREENPORT_SMTP_FROM:-}"
+            GREENPORT_PROPOSAL_TO: "${GREENPORT_PROPOSAL_TO:-}"
+            GREENPORT_PUBLIC_URL: "${GREENPORT_PUBLIC_URL:-}"
+            GREENPORT_RECAPTCHA_SITE_KEY: "${GREENPORT_RECAPTCHA_SITE_KEY:-}"
+            GREENPORT_RECAPTCHA_SECRET: "${GREENPORT_RECAPTCHA_SECRET:-}"
         restart: unless-stopped
 
 volumes:

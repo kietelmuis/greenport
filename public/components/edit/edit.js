@@ -3,7 +3,7 @@ import { cacheActivities, sendJson } from "../shared/data.js";
 import { BackLink, Icon, Switch } from "../shared/ui.js";
 
 /** Custom dropdown with keyboard support; the value is submitted through a hidden input. */
-function Select({ name, label, items, current, required }) {
+export function Select({ name, label, items, current, required, mark, invalid }) {
     const options = [
         { id: "", name: required ? "— kies —" : "— geen —" },
         ...items,
@@ -12,6 +12,8 @@ function Select({ name, label, items, current, required }) {
     const [open, setOpen] = useState(false);
     const button = useRef();
     const list = useRef();
+    const selected = options.find((option) => option.value === value)?.name;
+    const showInvalid = invalid && !value;
 
     useEffect(() => {
         if (open)
@@ -55,11 +57,11 @@ function Select({ name, label, items, current, required }) {
 
     return html`
 		<div class="form__field">
-			${label}
-			<div class="dd" onfocusout=${(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}>
+			<span>${label}${mark}</span>
+			<div class=${showInvalid ? "dd dd--invalid" : "dd"} onfocusout=${(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}>
 				<input type="hidden" name=${name} value=${value} />
-				<button ref=${button} type="button" class="dd__button" aria-haspopup="listbox" aria-expanded=${String(open)} aria-label=${label} onClick=${() => setOpen(!open)} onKeyDown=${onButtonKey}>
-					<span class="dd__value">${options.find((option) => option.value === value)?.name}</span>
+				<button ref=${button} type="button" class="dd__button" aria-haspopup="listbox" aria-expanded=${String(open)} aria-label=${`${label}${mark ? " (verplicht)" : ""}: ${selected}`} aria-describedby=${showInvalid ? `${name}-error` : null} onClick=${() => setOpen(!open)} onKeyDown=${onButtonKey}>
+					<span class="dd__value">${selected}</span>
 					<${Icon} className="dd__chevron" name="down" />
 				</button>
 				<ul ref=${list} class="dd__list" role="listbox" hidden=${!open}>
@@ -69,10 +71,11 @@ function Select({ name, label, items, current, required }) {
                     )}
 				</ul>
 			</div>
+			${showInvalid && html`<small class="edit__error" id=${`${name}-error`}>Maak een keuze.</small>`}
 		</div>`;
 }
 
-const Field = ({ label, children }) =>
+export const Field = ({ label, children }) =>
     html`<label class="form__field">${label}${children}</label>`;
 
 /** Saves the form. Throws right away, before any request, when a required choice is missing. */
@@ -154,12 +157,12 @@ export function Edit({ activity, filterOptions }) {
 			</header>
 			<div class="edit__main">
 				<section class="edit__section">
-					<h3>Inhoud</h3>
+					<h2>Inhoud</h2>
 					<${Field} label="Titel"><input name="title" required defaultValue=${activity.title} /><//>
 					<${Field} label="Beschrijving"><textarea name="description" required rows="6" defaultValue=${activity.description}></textarea><//>
 				</section>
 				<section class="edit__section">
-					<h3>Vereisten</h3>
+					<h2>Vereisten</h2>
 					<div class="edit__row">
 						<${Field} label="Benodigdheden"><textarea name="requirements" defaultValue=${activity.requirements ?? ""}></textarea><//>
 						<${Field} label="Voorkennis"><textarea name="prerequisites" defaultValue=${activity.prerequisites ?? ""}></textarea><//>
@@ -168,7 +171,7 @@ export function Edit({ activity, filterOptions }) {
 				<div class="edit__pair">
 					<div class="edit__section">
 						<section class="edit__section">
-							<h3>Indeling</h3>
+							<h2>Indeling</h2>
 							${select("organizer_id", "Organisator", filterOptions.organizers)}
 							${select("target_group_id", "Doelgroep", filterOptions.target_groups, true)}
 							${select("sub_target_group_id", "Sub-doelgroep", filterOptions.sub_target_groups)}
@@ -180,7 +183,7 @@ export function Edit({ activity, filterOptions }) {
 					<div class="edit__section">
 						<section class="edit__section">
 							<div class="edit__sechead">
-								<h3>Contact</h3>
+								<h2>Contact</h2>
 								<${Switch} label="Contactgegevens tonen" checked=${showContact} onChange=${(event) => setShowContact(event.target.checked)} />
 							</div>
 							<${Field} label="Contactpersoon"><input name="contact_person" defaultValue=${activity.contact_person ?? ""} disabled=${!showContact} /><//>

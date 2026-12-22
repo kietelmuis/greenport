@@ -4,6 +4,7 @@ import (
 	"greenport/activity"
 	"greenport/auth"
 	"greenport/db"
+	"greenport/proposal"
 	"log"
 	"os"
 
@@ -35,6 +36,19 @@ func main() {
 	}
 
 	activities := activity.NewHandler(database)
+	proposals := proposal.NewHandler(proposal.Config{
+		Host:     os.Getenv("GREENPORT_SMTP_HOST"),
+		Port:     os.Getenv("GREENPORT_SMTP_PORT"),
+		User:     os.Getenv("GREENPORT_SMTP_USER"),
+		Password: os.Getenv("GREENPORT_SMTP_PASSWORD"),
+		From:     os.Getenv("GREENPORT_SMTP_FROM"),
+		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
+
+		PublicURL: os.Getenv("GREENPORT_PUBLIC_URL"),
+
+		RecaptchaSiteKey: os.Getenv("GREENPORT_RECAPTCHA_SITE_KEY"),
+		RecaptchaSecret:  os.Getenv("GREENPORT_RECAPTCHA_SECRET"),
+	}, database)
 
 	router := gin.Default()
 	_ = router.SetTrustedProxies(nil)
@@ -46,6 +60,18 @@ func main() {
 		api.GET("/activities/:id", activities.Get)
 		api.GET("/activities/:id/related", activities.Related)
 		api.POST("/login", authenticator.Login)
+		api.GET("/proposals", proposals.Status)
+		api.GET("/proposals/challenge", proposals.Challenge)
+		api.POST("/proposals", proposals.Submit)
+		api.POST("/proposals/review", proposals.Review)
+		api.POST("/proposals/confirm", proposals.Confirm)
+		api.POST("/proposals/reject", proposals.Reject)
+
+		pending := api.Group("/proposals/pending", authenticator.Require())
+		pending.GET("", proposals.List)
+		pending.GET("/:id", proposals.Review)
+		pending.POST("/:id/confirm", proposals.Confirm)
+		pending.POST("/:id/reject", proposals.Reject)
 		api.PUT("/activities/:id", authenticator.Require(), activities.Update)
 	}
 
