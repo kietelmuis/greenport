@@ -4,10 +4,10 @@ import { Card, Icon, prefersReducedMotion } from "../shared/ui.js";
 
 const FILTERS = [
     { key: "target_group_id", filter: "target_groups", label: "Doelgroep" },
+    { key: "sub_target_group_id", filter: "sub_target_groups", label: "Subdoelgroep" },
     { key: "theme_id", filter: "themes", label: "Thema" },
     { key: "format_type_id", filter: "format_types", label: "Toepassing" },
     { key: "duration_bucket_id", filter: "duration_buckets", label: "Duur" },
-    { key: "organizer_id", filter: "organizers", label: "Organisator" },
 ];
 
 const EMPTY = { search: "", picked: [], page: 1 };
