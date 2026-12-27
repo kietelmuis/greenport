@@ -3,11 +3,11 @@
 package proposal
 
 import (
-	"log"
 	"net/http"
 	"net/mail"
 	"net/netip"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -53,54 +53,23 @@ var fields = []field{
 }
 
 type Handler struct {
-	config  Config
-	enabled bool
-	db      *gorm.DB
-	mu      sync.Mutex
-	sent    map[string][]time.Time
+	db   *gorm.DB
+	mu   sync.Mutex
+	sent map[string][]time.Time
 }
 
-// NewHandler creates the HTTP handlers for proposals. The form stays disabled
-// until every mail setting is usable.
-func NewHandler(config Config, database *gorm.DB) *Handler {
-	problems, configured := config.check()
-	if configured && len(problems) > 0 {
-		log.Printf("proposal form disabled, missing or invalid: %s", strings.Join(problems, ", "))
-	}
-
-	config.implicitTLS = config.Port == "465"
-
-	config.PublicURL = strings.TrimRight(config.PublicURL, "/")
-	if !validURL(config.PublicURL) {
-		if len(problems) == 0 {
-			log.Print("GREENPORT_PUBLIC_URL is missing or invalid: proposal mails have no confirm button")
-		}
-
-		config.PublicURL = ""
-	}
-
-	config.verifyURL = recaptchaURL
-	if (config.RecaptchaSiteKey == "") != (config.RecaptchaSecret == "") {
-		log.Print("reCAPTCHA needs both GREENPORT_RECAPTCHA_SITE_KEY and GREENPORT_RECAPTCHA_SECRET, reCAPTCHA is off")
-		config.RecaptchaSiteKey, config.RecaptchaSecret = "", ""
-	}
-
-	return &Handler{config: config, enabled: len(problems) == 0, db: database, sent: map[string][]time.Time{}}
+// NewHandler creates the HTTP handlers for proposals.
+func NewHandler(database *gorm.DB) *Handler {
+	return &Handler{db: database, sent: map[string][]time.Time{}}
 }
 
-// Status tells the frontend whether the form is available.
+// Status tells the frontend which reCAPTCHA key to use, if any.
 func (handler *Handler) Status(ctx *gin.Context) {
-	ctx.JSON(http.StatusOK, gin.H{"enabled": handler.enabled, "recaptcha": handler.config.RecaptchaSiteKey})
+	ctx.JSON(http.StatusOK, gin.H{"recaptcha": os.Getenv("GREENPORT_RECAPTCHA_SITE_KEY")})
 }
 
 // Submit validates a proposal and mails it.
 func (handler *Handler) Submit(ctx *gin.Context) {
-	if !handler.enabled {
-		reject(ctx, http.StatusServiceUnavailable, "het voorstelformulier is niet beschikbaar")
-
-		return
-	}
-
 	// Other sites cannot send JSON from a visitor's browser without permission.
 	if ctx.ContentType() != "application/json" {
 		reject(ctx, http.StatusUnsupportedMediaType, "ongeldige aanvraag")
@@ -131,8 +100,8 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 		return
 	}
 
-	if handler.config.RecaptchaSecret != "" {
-		human, err := handler.config.human(ctx.Request.Context(), input["recaptcha"])
+	if secret := os.Getenv("GREENPORT_RECAPTCHA_SECRET"); secret != "" {
+		human, err := human(ctx.Request.Context(), secret, input["recaptcha"])
 		if err != nil {
 			_ = ctx.Error(err)
 			reject(ctx, http.StatusBadGateway, "het versturen is mislukt, probeer het later opnieuw")
@@ -172,14 +141,14 @@ func (handler *Handler) deliver(values map[string]string) error {
 
 	links := map[string]string{}
 
-	if handler.config.PublicURL != "" {
-		links["confirm_link"] = handler.config.PublicURL + "/#/voorstel/" + token
-		links["form_link"] = handler.config.PublicURL + "/#/activiteit-voorstellen"
+	if site := strings.TrimRight(os.Getenv("GREENPORT_PUBLIC_URL"), "/"); validURL(site) {
+		links["confirm_link"] = site + "/#/voorstel/" + token
+		links["form_link"] = site + "/#/activiteit-voorstellen"
 	}
 
 	text, html, err := render(values, links)
 	if err == nil {
-		err = handler.config.send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
+		err = send(values["contact_email"], "Nieuwe activiteit voorgesteld: "+values["title"], text, html)
 	}
 
 	if err != nil {

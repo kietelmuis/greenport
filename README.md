@@ -95,7 +95,7 @@ Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorste
 without an account. The answers are mailed to the project owner and nothing is
 stored; the owner adds the activity by hand.
 
-The form needs all six mail settings, in `.env` or the environment:
+Sending needs all six mail settings, in `.env` or the environment:
 
 ```sh
 GREENPORT_SMTP_HOST=smtp.example.org
@@ -107,8 +107,8 @@ GREENPORT_PROPOSAL_TO=owner@example.org
 ```
 
 `GREENPORT_SMTP_FROM` and `GREENPORT_PROPOSAL_TO` are bare addresses, without a
-name. While a setting is missing or invalid the form says it is not available;
-if only some are set, the server names the others in a warning at startup.
+name. When a setting is missing or wrong, sending fails: the visitor keeps their
+answers and the server logs the error.
 
 Set `GREENPORT_PUBLIC_URL` to the address of the site to get a confirm button
 in the mail. Every proposal is stored until it is confirmed or rejected, for at
