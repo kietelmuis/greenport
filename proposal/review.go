@@ -20,7 +20,7 @@ const confirmWindow = 90 * 24 * time.Hour
 
 var errUnknownChoice = errors.New("unknown choice")
 
-// keep stores a proposal until it is confirmed and returns the secret for its link.
+// keep saves a proposal and returns the secret for its link
 func (handler *Handler) keep(values map[string]string) (string, error) {
 	answers, err := json.Marshal(values)
 	if err != nil {
@@ -40,8 +40,7 @@ func (handler *Handler) keep(values map[string]string) (string, error) {
 	}).Error
 }
 
-// List returns the waiting proposals, newest first. Their ID is the hash of the
-// mail token, so the list reveals no link.
+// List gives the open proposals, newest first. The ID is a hash, so it does not reveal the mail link.
 func (handler *Handler) List(ctx *gin.Context) {
 	var stored []db.Proposal
 
@@ -74,7 +73,7 @@ func (handler *Handler) List(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, proposals)
 }
 
-// Review shows the holder of a confirmation link, or someone logged in, what they are about to publish.
+// Review shows a proposal before it is added
 func (handler *Handler) Review(ctx *gin.Context) {
 	_, values, err := find(handler.db.WithContext(ctx.Request.Context()), proposalID(ctx))
 	if err != nil {
@@ -86,8 +85,8 @@ func (handler *Handler) Review(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, values)
 }
 
-// Confirm adds a proposal to the catalogue. It works once. This is a POST, so
-// mail scanners that open the link publish nothing.
+// Confirm adds a proposal to the catalogue, only once.
+// It is a POST, so mail scanners that open the link add nothing.
 func (handler *Handler) Confirm(ctx *gin.Context) {
 	var id int64
 	key := proposalID(ctx)
@@ -102,7 +101,7 @@ func (handler *Handler) Confirm(ctx *gin.Context) {
 			return err
 		}
 
-		// Nothing left to keep, and the answers hold personal data.
+		// Delete it, it holds personal data
 		return tx.Delete(&stored).Error
 	})
 	if err != nil {
@@ -114,8 +113,7 @@ func (handler *Handler) Confirm(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"id": id})
 }
 
-// proposalID says which proposal is meant: the one in the path, which only
-// logged in routes have, or else the one that the secret in the body belongs to.
+// proposalID takes the ID from the URL when logged in, or else from the secret in the mail
 func proposalID(ctx *gin.Context) string {
 	if id := ctx.Param("id"); id != "" {
 		return id
@@ -133,7 +131,7 @@ func proposalID(ctx *gin.Context) string {
 	return hashToken(input.Token)
 }
 
-// Reject throws a proposal away without publishing it.
+// Reject deletes a proposal
 func (handler *Handler) Reject(ctx *gin.Context) {
 	result := handler.db.WithContext(ctx.Request.Context()).
 		Delete(&db.Proposal{TokenHash: proposalID(ctx)})
@@ -152,7 +150,7 @@ func (handler *Handler) Reject(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-// find loads an unexpired proposal.
+// find gets a proposal that has not expired
 func find(query *gorm.DB, id string) (db.Proposal, map[string]string, error) {
 	var stored db.Proposal
 	var values map[string]string
@@ -165,11 +163,11 @@ func find(query *gorm.DB, id string) (db.Proposal, map[string]string, error) {
 	return stored, values, json.Unmarshal([]byte(stored.Answers), &values)
 }
 
-// publish creates the activity, and its organizer if that is new.
+// publish adds the activity, and the organizer if new
 func publish(tx *gorm.DB, values map[string]string) (int64, error) {
 	var lookupError error
 
-	// lookup returns the ID of the row with this name; nil for an empty answer.
+	// lookup finds the ID for a name, nil if empty
 	lookup := func(model any, column, value string) *int64 {
 		if value == "" || lookupError != nil {
 			return nil
@@ -235,7 +233,7 @@ func publish(tx *gorm.DB, values map[string]string) (int64, error) {
 	return activity.ID, tx.Create(&activity).Error
 }
 
-// cardCode follows the pattern of the imported cards, numbered when already taken.
+// cardCode builds a code like the imported cards, with a number if taken
 func cardCode(tx *gorm.DB, values map[string]string) (string, error) {
 	base := values["title"] + " - " + values["target_group"] + " - " + values["theme"]
 	if values["duration"] != "" {

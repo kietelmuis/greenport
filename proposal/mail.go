@@ -16,9 +16,8 @@ import (
 
 const smtpTimeout = 15 * time.Second
 
-// send delivers a mail with a plain text and an HTML version over TLS: from the start on port 465,
-// otherwise with STARTTLS. Only a server on this machine may do without.
-// Callers must keep CR and LF out of replyTo and subject.
+// send mails the proposal, encrypted unless the mail server is on this machine.
+// replyTo and subject may not contain newlines.
 func send(replyTo, subject, text, html string) error {
 	host, port := os.Getenv("GREENPORT_SMTP_HOST"), os.Getenv("GREENPORT_SMTP_PORT")
 	from, to := os.Getenv("GREENPORT_SMTP_FROM"), os.Getenv("GREENPORT_PROPOSAL_TO")
@@ -28,6 +27,7 @@ func send(replyTo, subject, text, html string) error {
 	tlsConfig := &tls.Config{ServerName: host}
 	dialer := &net.Dialer{Timeout: smtpTimeout}
 
+	// Connect. Port 465 is encrypted right away.
 	var conn net.Conn
 	var err error
 
@@ -42,14 +42,17 @@ func send(replyTo, subject, text, html string) error {
 	}
 	defer conn.Close()
 
+	// Give up when the server is too slow
 	_ = conn.SetDeadline(time.Now().Add(2 * smtpTimeout))
 
+	// Start talking to the mail server
 	client, err := smtp.NewClient(conn, host)
 	if err != nil {
 		return err
 	}
 	defer client.Close()
 
+	// Other ports turn on encryption here
 	if !implicitTLS {
 		if ok, _ := client.Extension("STARTTLS"); ok {
 			if err := client.StartTLS(tlsConfig); err != nil {
@@ -60,10 +63,12 @@ func send(replyTo, subject, text, html string) error {
 		}
 	}
 
+	// Log in
 	if err := client.Auth(smtp.PlainAuth("", os.Getenv("GREENPORT_SMTP_USER"), os.Getenv("GREENPORT_SMTP_PASSWORD"), host)); err != nil {
 		return err
 	}
 
+	// Sender and receiver
 	if err := client.Mail(from); err != nil {
 		return err
 	}
@@ -72,14 +77,16 @@ func send(replyTo, subject, text, html string) error {
 		return err
 	}
 
+	// Start writing the mail
 	writer, err := client.Data()
 	if err != nil {
 		return err
 	}
 
-	// Long subjects are several encoded words; put each on its own line.
+	// Subjects can be long, this adds newlines
 	subject = strings.ReplaceAll(mime.QEncoding.Encode("utf-8", subject), "?= =?", "?=\r\n =?")
 
+	// The top of the mail: who, what and when
 	parts := multipart.NewWriter(writer)
 	header := strings.Join([]string{
 		"From: " + from,
@@ -96,7 +103,7 @@ func send(replyTo, subject, text, html string) error {
 		return err
 	}
 
-	// Mail clients show the last version they understand.
+	// Add the text and HTML versions, then send
 	if err := errors.Join(
 		writePart(parts, "text/plain", text),
 		writePart(parts, "text/html", html),
@@ -106,14 +113,13 @@ func send(replyTo, subject, text, html string) error {
 		return err
 	}
 
-	// The server has accepted the mail; a failing goodbye must not make the
-	// visitor send it again.
+	// The mail is already sent, so ignore errors here
 	_ = client.Quit()
 
 	return nil
 }
 
-// writePart adds body as quoted-printable, which keeps lines within what mail servers accept.
+// writePart adds one version of the mail and breaks up long lines
 func writePart(parts *multipart.Writer, contentType, body string) error {
 	part, err := parts.CreatePart(textproto.MIMEHeader{
 		"Content-Type":              {contentType + "; charset=utf-8"},

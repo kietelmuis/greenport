@@ -1,5 +1,4 @@
-// Package proposal lets anyone propose a new activity; the answers are mailed to
-// the project owner, who can confirm it into the catalogue from that mail.
+// Package proposal lets anyone propose an activity. The owner gets a mail and can add it.
 package proposal
 
 import (
@@ -63,14 +62,14 @@ func NewHandler(database *gorm.DB) *Handler {
 	return &Handler{db: database, sent: map[string][]time.Time{}}
 }
 
-// Status tells the frontend which reCAPTCHA key to use, if any.
+// Status gives the page the reCAPTCHA key, if there is one
 func (handler *Handler) Status(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"recaptcha": os.Getenv("GREENPORT_RECAPTCHA_SITE_KEY")})
 }
 
-// Submit validates a proposal and mails it.
+// Submit checks a proposal and mails it
 func (handler *Handler) Submit(ctx *gin.Context) {
-	// Other sites cannot send JSON from a visitor's browser without permission.
+	// Only accept JSON, so other websites cannot post here
 	if ctx.ContentType() != "application/json" {
 		reject(ctx, http.StatusUnsupportedMediaType, "ongeldige aanvraag")
 
@@ -86,7 +85,7 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 		return
 	}
 
-	// Only bots fill in the hidden field; pretend it worked.
+	// Only bots fill in the hidden field, pretend it worked
 	if input["leave_empty"] != "" {
 		ctx.JSON(http.StatusOK, gin.H{"ok": true})
 
@@ -132,7 +131,7 @@ func (handler *Handler) Submit(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
-// deliver stores a proposal and mails it, with links when the site has an address.
+// deliver saves a proposal and mails it
 func (handler *Handler) deliver(values map[string]string) error {
 	token, err := handler.keep(values)
 	if err != nil {
@@ -152,14 +151,14 @@ func (handler *Handler) deliver(values map[string]string) error {
 	}
 
 	if err != nil {
-		// The visitor is told it failed and will send it again.
+		// Sending failed, so remove it again
 		handler.db.Delete(&db.Proposal{TokenHash: hashToken(token)})
 	}
 
 	return err
 }
 
-// validate trims and checks the input and returns the clean values, or a message when it is invalid.
+// validate cleans up the answers, or says what is wrong
 func validate(input map[string]string) (map[string]string, string) {
 	values := map[string]string{}
 
@@ -189,9 +188,9 @@ func validate(input map[string]string) (map[string]string, string) {
 	return values, ""
 }
 
-// allow records a send attempt for ip, unless it already used up its attempts.
+// allow checks if this IP may still send
 func (handler *Handler) allow(ip string) bool {
-	// An IPv6 visitor usually has a whole /64 to pick addresses from.
+	// One IPv6 user has many addresses, so count them as one
 	if address, err := netip.ParseAddr(ip); err == nil && address.Is6() && !address.Is4In6() {
 		prefix, _ := address.Prefix(64)
 		ip = prefix.String()
@@ -224,14 +223,14 @@ func reject(ctx *gin.Context, status int, message string) {
 	ctx.JSON(status, gin.H{"error": message})
 }
 
-// validURL reports whether value is a full http or https address.
+// validURL checks for a full http or https link
 func validURL(value string) bool {
 	parsed, err := url.Parse(value)
 
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }
 
-// validEmail reports whether value is a bare email address, without a display name.
+// validEmail checks for just an email address, without a name
 func validEmail(value string) bool {
 	address, err := mail.ParseAddress(value)
 

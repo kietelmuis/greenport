@@ -12,7 +12,7 @@ import (
 var mailHTML string
 
 var mailTemplate = template.Must(template.New("mail").Option("missingkey=zero").Funcs(template.FuncMap{
-	// list drops the answers that were left empty.
+	// list skips empty answers
 	"list": func(values ...string) []string {
 		return slices.DeleteFunc(values, func(value string) bool { return value == "" })
 	},
@@ -21,7 +21,7 @@ var mailTemplate = template.Must(template.New("mail").Option("missingkey=zero").
 	},
 }).Parse(mailHTML))
 
-// render returns the mail body as plain text and as HTML.
+// render makes the text and HTML versions of the mail
 func render(values, links map[string]string) (string, string, error) {
 	var text, html strings.Builder
 
