@@ -18,6 +18,9 @@ short overview and the decisions behind them.
 | 8 | Public form that mails a new activity to the project owner | [#27](../../../issues/27) |
 | 9 | One shared account, several sessions at once | [#28](../../../issues/28) |
 | 10 | Fill the catalogue from the Excel file with an importer | [#29](../../../issues/29) |
+| 11 | No "Activiteit voorstellen" in the navbar, only the button on the page | [#45](../../../issues/45) |
+| 12 | Duration is required when proposing an activity | [#46](../../../issues/46) |
+| 13 | Organizations can edit their proposals | [#47](../../../issues/47) |
 | – | Theme image on the activity detail page | [#30](../../../issues/30) |
 
 ## Decisions
@@ -30,6 +33,8 @@ short overview and the decisions behind them.
   (#29) instead of by hand or by an AI pass. The file is not committed.
 - Theme images (#30) are static files in `public/img/themes/`, named after the
   theme. No extra themes will be added.
+- When a proposal is changed (#47), the owner gets a mail and has to review it
+  again.
 
 ## Replaced issues
 
