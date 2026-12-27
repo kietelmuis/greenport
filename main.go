@@ -62,7 +62,6 @@ func main() {
 		api.POST("/login", authenticator.Login)
 		api.POST("/logout", authenticator.Require(), authenticator.Logout)
 		api.GET("/proposals", proposals.Status)
-		api.GET("/proposals/challenge", proposals.Challenge)
 		api.POST("/proposals", proposals.Submit)
 		api.POST("/proposals/review", proposals.Review)
 		api.POST("/proposals/confirm", proposals.Confirm)

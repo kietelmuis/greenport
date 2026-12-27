@@ -2,7 +2,7 @@ import { html, useEffect, useRef, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
 import { Select } from "../edit/edit.js";
 import { BackLink, Icon } from "../shared/ui.js";
-import { loadRecaptcha, robotProof } from "./challenge.js";
+import { loadRecaptcha, robotProof } from "./recaptcha.js";
 
 const FAILED = "Versturen is mislukt. Je antwoorden staan er nog, probeer het zo opnieuw.";
 

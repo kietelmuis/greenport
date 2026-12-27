@@ -120,11 +120,8 @@ who has the mail can confirm or reject, without logging in.
 Port 465 uses TLS from the start. Other ports, such as 587, must offer
 STARTTLS; only a mail server on `localhost` may be used without encryption.
 
-Sending also takes a robot check: the browser solves a small proof of work, with
-no outside service or keys. It stops simple spam scripts, not a determined one.
-Browsers only allow it over HTTPS or on `localhost`.
-
-To use Google reCAPTCHA v3 instead, set `GREENPORT_RECAPTCHA_SITE_KEY` and
+Spam is limited by a hidden field and the rate limit below. To also check for
+robots with Google reCAPTCHA v3, set `GREENPORT_RECAPTCHA_SITE_KEY` and
 `GREENPORT_RECAPTCHA_SECRET`, and add the site's domain to the key. Visitors'
 browsers then load Google's script on the form.
 

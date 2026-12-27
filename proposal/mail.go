@@ -22,7 +22,7 @@ type Config struct {
 	Host, Port, User, Password, From, To string
 	// PublicURL is where the site is reachable; without it mails have no confirm button.
 	PublicURL string
-	// With both reCAPTCHA keys Google checks for robots, otherwise a proof of work.
+	// With both reCAPTCHA keys Google checks for robots, otherwise nothing does.
 	RecaptchaSiteKey, RecaptchaSecret string
 	verifyURL                         string
 
