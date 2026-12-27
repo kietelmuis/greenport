@@ -36,19 +36,7 @@ func main() {
 	}
 
 	activities := activity.NewHandler(database)
-	proposals := proposal.NewHandler(proposal.Config{
-		Host:     os.Getenv("GREENPORT_SMTP_HOST"),
-		Port:     os.Getenv("GREENPORT_SMTP_PORT"),
-		User:     os.Getenv("GREENPORT_SMTP_USER"),
-		Password: os.Getenv("GREENPORT_SMTP_PASSWORD"),
-		From:     os.Getenv("GREENPORT_SMTP_FROM"),
-		To:       os.Getenv("GREENPORT_PROPOSAL_TO"),
-
-		PublicURL: os.Getenv("GREENPORT_PUBLIC_URL"),
-
-		RecaptchaSiteKey: os.Getenv("GREENPORT_RECAPTCHA_SITE_KEY"),
-		RecaptchaSecret:  os.Getenv("GREENPORT_RECAPTCHA_SECRET"),
-	}, database)
+	proposals := proposal.NewHandler(database)
 
 	router := gin.Default()
 	_ = router.SetTrustedProxies(nil)
@@ -62,7 +50,6 @@ func main() {
 		api.POST("/login", authenticator.Login)
 		api.POST("/logout", authenticator.Require(), authenticator.Logout)
 		api.GET("/proposals", proposals.Status)
-		api.GET("/proposals/challenge", proposals.Challenge)
 		api.POST("/proposals", proposals.Submit)
 		api.POST("/proposals/review", proposals.Review)
 		api.POST("/proposals/confirm", proposals.Confirm)

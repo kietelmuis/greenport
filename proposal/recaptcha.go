@@ -14,18 +14,17 @@ import (
 const (
 	recaptchaURL    = "https://www.google.com/recaptcha/api/siteverify"
 	recaptchaAction = "voorstel" // the page sends the same name
-	// Google scores from 0 (bot) to 1 (person) and suggests this threshold.
+	// Google scores from 0 (bot) to 1 (person)
 	recaptchaScore = 0.5
 )
 
 var recaptchaClient = &http.Client{Timeout: 10 * time.Second}
 
-// human asks Google whether the reCAPTCHA v3 token came from a person. An error
-// means it could not be asked, or that our own keys are wrong.
-func (config Config) human(ctx context.Context, token string) (bool, error) {
-	form := url.Values{"secret": {config.RecaptchaSecret}, "response": {token}}
+// human asks Google if a person sent this
+func human(ctx context.Context, secret, token string) (bool, error) {
+	form := url.Values{"secret": {secret}, "response": {token}}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, config.verifyURL, strings.NewReader(form.Encode()))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, recaptchaURL, strings.NewReader(form.Encode()))
 	if err != nil {
 		return false, err
 	}

@@ -2,7 +2,6 @@ package proposal
 
 import (
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"mime"
 	"mime/multipart"
@@ -10,64 +9,29 @@ import (
 	"net"
 	"net/smtp"
 	"net/textproto"
-	"strconv"
+	"os"
 	"strings"
 	"time"
 )
 
 const smtpTimeout = 15 * time.Second
 
-// Config holds the mail server settings and the address that receives proposals.
-type Config struct {
-	Host, Port, User, Password, From, To string
-	// PublicURL is where the site is reachable; without it mails have no confirm button.
-	PublicURL string
-	// With both reCAPTCHA keys Google checks for robots, otherwise a proof of work.
-	RecaptchaSiteKey, RecaptchaSecret string
-	verifyURL                         string
+// send mails the proposal, encrypted unless the mail server is on this machine.
+// replyTo and subject may not contain newlines.
+func send(replyTo, subject, text, html string) error {
+	host, port := os.Getenv("GREENPORT_SMTP_HOST"), os.Getenv("GREENPORT_SMTP_PORT")
+	from, to := os.Getenv("GREENPORT_SMTP_FROM"), os.Getenv("GREENPORT_PROPOSAL_TO")
+	implicitTLS := port == "465"
 
-	implicitTLS bool
-	roots       *x509.CertPool // nil means the system roots
-}
-
-// check returns the variables that are missing or unusable, and whether any of
-// them is set at all.
-func (config Config) check() (problems []string, configured bool) {
-	port, err := strconv.Atoi(config.Port)
-
-	for _, setting := range []struct {
-		name, value string
-		valid       bool
-	}{
-		{"GREENPORT_SMTP_HOST", config.Host, true},
-		{"GREENPORT_SMTP_PORT", config.Port, err == nil && port > 0 && port < 65536},
-		{"GREENPORT_SMTP_USER", config.User, true},
-		{"GREENPORT_SMTP_PASSWORD", config.Password, true},
-		{"GREENPORT_SMTP_FROM", config.From, validEmail(config.From)},
-		{"GREENPORT_PROPOSAL_TO", config.To, validEmail(config.To)},
-	} {
-		configured = configured || setting.value != ""
-
-		if setting.value == "" || !setting.valid {
-			problems = append(problems, setting.name)
-		}
-	}
-
-	return problems, configured
-}
-
-// send delivers a mail with a plain text and an HTML version over TLS: from the start on port 465,
-// otherwise with STARTTLS. Only a server on this machine may do without.
-// Callers must keep CR and LF out of replyTo and subject.
-func (config Config) send(replyTo, subject, text, html string) error {
-	address := net.JoinHostPort(config.Host, config.Port)
-	tlsConfig := &tls.Config{ServerName: config.Host, RootCAs: config.roots}
+	address := net.JoinHostPort(host, port)
+	tlsConfig := &tls.Config{ServerName: host}
 	dialer := &net.Dialer{Timeout: smtpTimeout}
 
+	// Connect. Port 465 is encrypted right away.
 	var conn net.Conn
 	var err error
 
-	if config.implicitTLS {
+	if implicitTLS {
 		conn, err = tls.DialWithDialer(dialer, "tcp", address, tlsConfig)
 	} else {
 		conn, err = dialer.Dial("tcp", address)
@@ -78,48 +42,55 @@ func (config Config) send(replyTo, subject, text, html string) error {
 	}
 	defer conn.Close()
 
+	// Give up when the server is too slow
 	_ = conn.SetDeadline(time.Now().Add(2 * smtpTimeout))
 
-	client, err := smtp.NewClient(conn, config.Host)
+	// Start talking to the mail server
+	client, err := smtp.NewClient(conn, host)
 	if err != nil {
 		return err
 	}
 	defer client.Close()
 
-	if !config.implicitTLS {
+	// Other ports turn on encryption here
+	if !implicitTLS {
 		if ok, _ := client.Extension("STARTTLS"); ok {
 			if err := client.StartTLS(tlsConfig); err != nil {
 				return err
 			}
-		} else if !isLoopback(config.Host) {
+		} else if !isLoopback(host) {
 			return errors.New("mail server does not offer STARTTLS, not sending unencrypted")
 		}
 	}
 
-	if err := client.Auth(smtp.PlainAuth("", config.User, config.Password, config.Host)); err != nil {
+	// Log in
+	if err := client.Auth(smtp.PlainAuth("", os.Getenv("GREENPORT_SMTP_USER"), os.Getenv("GREENPORT_SMTP_PASSWORD"), host)); err != nil {
 		return err
 	}
 
-	if err := client.Mail(config.From); err != nil {
+	// Sender and receiver
+	if err := client.Mail(from); err != nil {
 		return err
 	}
 
-	if err := client.Rcpt(config.To); err != nil {
+	if err := client.Rcpt(to); err != nil {
 		return err
 	}
 
+	// Start writing the mail
 	writer, err := client.Data()
 	if err != nil {
 		return err
 	}
 
-	// Long subjects are several encoded words; put each on its own line.
+	// Subjects can be long, this adds newlines
 	subject = strings.ReplaceAll(mime.QEncoding.Encode("utf-8", subject), "?= =?", "?=\r\n =?")
 
+	// The top of the mail: who, what and when
 	parts := multipart.NewWriter(writer)
 	header := strings.Join([]string{
-		"From: " + config.From,
-		"To: " + config.To,
+		"From: " + from,
+		"To: " + to,
 		"Reply-To: " + replyTo,
 		"Subject: " + subject,
 		"Date: " + time.Now().Format(time.RFC1123Z),
@@ -132,7 +103,7 @@ func (config Config) send(replyTo, subject, text, html string) error {
 		return err
 	}
 
-	// Mail clients show the last version they understand.
+	// Add the text and HTML versions, then send
 	if err := errors.Join(
 		writePart(parts, "text/plain", text),
 		writePart(parts, "text/html", html),
@@ -142,14 +113,13 @@ func (config Config) send(replyTo, subject, text, html string) error {
 		return err
 	}
 
-	// The server has accepted the mail; a failing goodbye must not make the
-	// visitor send it again.
+	// The mail is already sent, so ignore errors here
 	_ = client.Quit()
 
 	return nil
 }
 
-// writePart adds body as quoted-printable, which keeps lines within what mail servers accept.
+// writePart adds one version of the mail and breaks up long lines
 func writePart(parts *multipart.Writer, contentType, body string) error {
 	part, err := parts.CreatePart(textproto.MIMEHeader{
 		"Content-Type":              {contentType + "; charset=utf-8"},

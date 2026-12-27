@@ -95,7 +95,7 @@ Anyone can propose a new activity at <http://localhost:8080/#/activiteit-voorste
 without an account. The answers are mailed to the project owner and nothing is
 stored; the owner adds the activity by hand.
 
-The form needs all six mail settings, in `.env` or the environment:
+Sending needs all six mail settings, in `.env` or the environment:
 
 ```sh
 GREENPORT_SMTP_HOST=smtp.example.org
@@ -107,8 +107,8 @@ GREENPORT_PROPOSAL_TO=owner@example.org
 ```
 
 `GREENPORT_SMTP_FROM` and `GREENPORT_PROPOSAL_TO` are bare addresses, without a
-name. While a setting is missing or invalid the form says it is not available;
-if only some are set, the server names the others in a warning at startup.
+name. When a setting is missing or wrong, sending fails: the visitor keeps their
+answers and the server logs the error.
 
 Set `GREENPORT_PUBLIC_URL` to the address of the site to get a confirm button
 in the mail. Every proposal is stored until it is confirmed or rejected, for at
@@ -120,11 +120,8 @@ who has the mail can confirm or reject, without logging in.
 Port 465 uses TLS from the start. Other ports, such as 587, must offer
 STARTTLS; only a mail server on `localhost` may be used without encryption.
 
-Sending also takes a robot check: the browser solves a small proof of work, with
-no outside service or keys. It stops simple spam scripts, not a determined one.
-Browsers only allow it over HTTPS or on `localhost`.
-
-To use Google reCAPTCHA v3 instead, set `GREENPORT_RECAPTCHA_SITE_KEY` and
+Spam is limited by a hidden field and the rate limit below. To also check for
+robots with Google reCAPTCHA v3, set `GREENPORT_RECAPTCHA_SITE_KEY` and
 `GREENPORT_RECAPTCHA_SECRET`, and add the site's domain to the key. Visitors'
 browsers then load Google's script on the form.
 

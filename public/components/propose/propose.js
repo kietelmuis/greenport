@@ -2,14 +2,13 @@ import { html, useEffect, useRef, useState } from "../preact.js";
 import { sendJson } from "../shared/data.js";
 import { Select } from "../edit/edit.js";
 import { BackLink, Icon } from "../shared/ui.js";
-import { loadRecaptcha, robotProof } from "./challenge.js";
+import { loadRecaptcha, robotProof } from "./recaptcha.js";
 
 const FAILED = "Versturen is mislukt. Je antwoorden staan er nog, probeer het zo opnieuw.";
 
 const ERRORS = {
     429: "Je hebt te veel voorstellen verstuurd. Probeer het over een uur opnieuw.",
     502: FAILED,
-    503: "Het formulier is op dit moment niet beschikbaar.",
 };
 
 const MARK = html` <small class="form__required" aria-hidden="true">verplicht</small>`;
@@ -52,7 +51,7 @@ export function Panel({ icon, title, href = "#/", action = "Naar alle activiteit
 }
 
 /** Public form to propose an activity; it is mailed to the project owner. */
-export function Propose({ enabled, recaptcha, filterOptions }) {
+export function Propose({ recaptcha, filterOptions }) {
     const [error, setError] = useState("");
     const [missing, setMissing] = useState([]);
     const [isSending, setIsSending] = useState(false);
@@ -60,7 +59,7 @@ export function Propose({ enabled, recaptcha, filterOptions }) {
 
     // Loaded early, as Google scores what happens on the page. Errors show on sending.
     useEffect(() => {
-        if (enabled && recaptcha) loadRecaptcha(recaptcha).catch(() => {});
+        if (recaptcha) loadRecaptcha(recaptcha).catch(() => {});
     }, []);
 
     const page = (content) => html`
@@ -73,13 +72,7 @@ export function Propose({ enabled, recaptcha, filterOptions }) {
 			${content}
 		</div>`;
 
-    if (enabled === false)
-        return page(html`
-			<${Panel} title="Voorstellen kan nu even niet">
-				Het formulier is op dit moment niet beschikbaar. Probeer het later opnieuw.
-			<//>`);
-
-    if (!enabled || !filterOptions)
+    if (recaptcha === undefined || !filterOptions)
         return page(html`
 			<${Panel} title="Het formulier kon niet laden">
 				Controleer je verbinding en laad de pagina opnieuw.

@@ -64,7 +64,7 @@ async function route() {
     let view = null;
 
     if (proposing)
-        view = html`<${Propose} enabled=${proposeData[0]?.enabled} recaptcha=${proposeData[0]?.recaptcha} filterOptions=${proposeData[1]} />`;
+        view = html`<${Propose} recaptcha=${proposeData[0]?.recaptcha} filterOptions=${proposeData[1]} />`;
     else if (reviewToken) view = html`<${Review} token=${reviewToken} />`;
     else if (pending?.[1]) view = html`<${Review} id=${pending[1]} />`;
     else if (pending) view = html`<${Pending} />`;
